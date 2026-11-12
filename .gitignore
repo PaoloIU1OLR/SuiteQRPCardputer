@@ -1,0 +1,8 @@
+# Artefatti di build Arduino IDE
+build/
+*.elf
+*.map
+
+# File di sistema
+.DS_Store
+Thumbs.db
