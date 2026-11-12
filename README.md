@@ -24,6 +24,90 @@ Autore: **IU1OLR**
 
 Il firmware supporta anche IC-705, Xiegu G90/X6100, QRP Labs QMX e (tr)uSDX nella sezione radio (il 705 solo via WiFi, le altre solo via USB).
 
+## Funzionalità in dettaglio
+
+### Log QSO (Light QRP Log)
+
+- **Controllo duplicati**: mentre si digita il nominativo, confronta il "call base" (ignorando suffissi come `/P`, `/M`, `/QRP` e prefissi) con i QSO già loggati **nello stesso giorno UTC**. Tre esiti: nuovo contatto, **DUPE** (stesso nominativo, banda e modo: "DUPE!" in rosso su schermo interno ed esterno), oppure già lavorato ma su banda/modo diverso (QSO valido, non bloccato).
+- **Regola di validità POTA**: stesso nominativo + stessa banda + stesso modo + stesso giorno UTC conta come un solo QSO valido ai fini dell'attivazione; un DUPE resta comunque salvato nel log come promemoria ma non entra nel conteggio.
+- **Contatore attivazione**: mostrato a schermo come "X/10" (soglia POTA), diventa verde al raggiungimento.
+- **Archivio**: fino a 100 QSO in RAM (buffer a scorrimento, scarta il più vecchio se pieno); esportazione su SD in **ADIF** più un CSV di appoggio; comando **Annulla/Correggi ultimo QSO** che riusa data/ora originali invece dell'ora corrente.
+- **Modalità Contest**: riga dedicata "Contest: SI/NO"; se attiva si sceglie il tipo di scambio ricevuto (Progressivo, Provincia, Zona CQ, Regione) come 5° campo. Il progressivo inviato si autoincrementa a ogni QSO e il contatore è **condiviso con CW Assist** (un solo numero di serie per entrambi).
+- **Comandi pensati per i pile-up**: tasti freccia (su/giù muovono, sinistra/destra cambiano valore) senza bisogno del tasto Fn; frequenza digitata come sole cifre ("07150" → 7.150 MHz); standby schermo dopo inattività, riattivazione con un tasto qualsiasi.
+
+### CW Trainer — Ricezione
+
+- **Quattro modalità**: Standard (caratteri singoli abilitabili uno per uno), Gruppi da 5 casuali, Nominativi generati (prefisso + cifra + 2-3 lettere), **metodo Koch**.
+- **Metodo Koch**: si parte da 2 caratteri in un ordine fisso di apprendimento (K, M, U, R, E, S, N, A, P, T, L, W, I, punto, J, Z, F, O, Y, V, G, 5, Q, 9, 2, H, 3, 8, B, ?, 4, 7, C, 1, D, 6, 0, X — 38 simboli totali); ogni finestra di 10 gruppi da 5 caratteri viene valutata e, se la precisione è **≥ 90%**, si sblocca il carattere successivo. Il carattere appena introdotto compare più spesso nei gruppi successivi (1 probabilità su 3), e all'avanzamento di livello il nuovo carattere viene presentato e fatto sentire 3 volte prima di riprendere l'esercizio.
+- **Caratteri custom**: stringa configurabile (fino a 20 caratteri, es. "KM") da cui pescare a caso un singolo carattere, per allenarsi solo su un sottoinsieme a scelta invece che seguire l'ordine Koch.
+- **Velocità**: velocità del singolo segno (WPM) e velocità "effettiva" regolabili separatamente (spaziatura più ampia a parità di velocità del segno, come il metodo Farnsworth); tono (300–1200 Hz) e volume regolabili.
+- **Dopo un errore**: solo notifica e passaggio al carattere/gruppo successivo, senza re-ascolto — per restare rapidi durante l'allenamento, con invio automatico della risposta appena digitata la lunghezza corretta.
+- **Report**: durata sessione configurabile (30–600 s), statistiche salvate su SD a fine sessione.
+
+### CW Trainer — Trasmissione (paddle/tasto via Grove)
+
+- **Collegamento hardware**: paddle (punto/linea) o tasto verticale sui pin Grove **G1/G2** di default, riconfigurabili su altri GPIO liberi; scambio punto/linea invertibile da menu senza toccare i cavi.
+- **Tre modalità keyer**: Iambic B, Iambic A, Tasto verticale manuale (nessuna memoria elementi). In Iambic B il paddle opposto viene "ricordato" anche durante l'elemento in corso (non solo nella pausa), dando lo squeeze tipico di questo modo.
+- **Sei modalità di esercizio**: libero; eco lettera singola; eco gruppo di 4; eco nominativo generato; dettato di frasi predefinite da copiare (es. "CQ CQ DE <mio nominativo> K"); **QSO simulato** in 3 passi (CQ → risposta con rapporto 5NN → 73 finali), con testo atteso generato dinamicamente.
+- **Auto-velocità**: 10 risposte corrette di fila alzano la velocità di 2 WPM (fino a 50); 2 errori di fila la abbassano di 1 WPM, con indicazione a schermo della variazione in tempo reale.
+- **Decodifica reale del proprio Morse**: ogni elemento trasmesso dal paddle viene convertito in carattere e confrontato col testo atteso — il trainer "ascolta" davvero quello che si trasmette, non solo i tempi.
+- **Controlli live**: velocità e tono modificabili al volo durante l'esercizio, tasto per saltare al bersaglio successivo, statistiche salvate su SD (velocità, proposti/corretti/errati e, per il tasto verticale, una percentuale di regolarità della cadenza).
+
+### CW Assist — decodifica audio/CAT con risposta automatica
+
+- **Decoder audio**: campioni a 8000 Hz (l'audio dell'IC-705 via WiFi, a 48 kHz, viene prima ridotto con un filtro FIR passa-basso) → filtro **Goertzel con finestra di Hann** sul tono → inviluppo → **soglia adattiva** che si autocalibra su rumore di fondo e picco del segnale → classificazione delle durate in punti/linee/spazi → caratteri, **compresi i prosegni** (`<AR> <SK> <KN> <BK> <BT> <AS>`). La **velocità (WPM) si stima da sola** dalle ultime durate ricevute, senza doverla impostare a mano. Due sorgenti audio selezionabili: IC-705 via WiFi o microfono interno del Cardputer.
+- **Riconoscimento del contesto del QSO**: il testo decodificato è scansionato per parole chiave esatte (mai per somiglianza, per evitare macro sbagliate) — `CQ`/`QRZ`, `DE`, fine turno (`K`/`KN`/`AR`/`BK`), saluti (`GM/GA/GE/GN`, ripresi identici nella risposta), ringraziamenti (`TNX/TKS/THX/TU`), chiusura (`73/88/SK/CL`), richiesta di ripetere (`AGN`) o di rapporto (`HW/CPY`), campi informativi (`NAME/OP/QTH/RIG/ANT/PWR/WX`, con nome e QTH dell'altro operatore memorizzati per riuso), più abbreviazioni comuni (`UR, RST, R, RR, FB, ES, OM, QRS, QRM, QRN, QSB, QRP, QSL, QRL`). Distingue inoltre il proprio eco/demo da una vera chiamata in arrivo.
+- **Macro proposta automaticamente** in base allo stato del QSO (CQ, chiamata al DX, scambio rapporto, 73 finali, QRZ?): tiene conto di cosa è già stato inviato, se l'altro ha chiuso il turno, di eventuali silenzi o timeout dopo un proprio CQ senza risposta; se l'altro chiede "AGN" ripropone esattamente lo stesso testo già trasmesso.
+- **5 macro testuali** con segnaposto (nominativo DX, proprio nominativo, rapporto impostato, saluto ripreso, info raccolte) che si espandono con i dati reali del QSO in corso, segnalando un errore invece di inviare un testo incompleto se manca un dato necessario (es. nessun DX impostato).
+- **Trasmissione via CAT** direttamente alla radio (comandi CI-V all'IC-705). **Comandi rapidi**: `Fn+1..5` invia la macro N, `Spazio` scorre tra le macro proposte, `Fn+N` corregge il nominativo del DX, `Fn+L` registra il QSO nel log, frecce per la sensibilità RX, `Q` per chiedere QRS (rallentare) all'altro operatore.
+- Il progressivo di contest è condiviso con il Log (vedi sopra).
+
+### Satelliti — tracking, Doppler automatico e rotore az/el
+
+- **Propagazione orbitale**: implementazione propria e compatta dell'algoritmo **SGP4** per satelliti "near-earth" (periodo < 225 minuti — tutti i satelliti radioamatoriali LEO: ISS, SO-50, RS-44, FO-29, AO-7...), con TLE scaricati da CelesTrak/AMSAT.
+- **Doppler automatico** (calcolato 4 volte al secondo): sui **transponder FM** sposta sia il down-link che l'up-link della frequenza esatta calcolata dal fattore Doppler istantaneo; sui **transponder lineari** due modalità — frequenza di ascolto nel transponder fissata (l'uplink la segue), oppure modalità "ricerca" in cui il sistema legge il VFO comandato manualmente sulla radio e ne deduce la frequenza "al satellite", così si può muovere il VFO nel passabanda e il TX segue automaticamente.
+- **Anti-jitter**: il VFO viene aggiornato solo se lo scostamento supera 50 Hz (FM) o 10 Hz (lineare), per non tempestare la radio di comandi; se la radio sta trasmettendo (PTT attivo) il Doppler non tocca le frequenze, per non disturbare un QSO in corso.
+- **Collegamento alla radio**: via **WiFi** (protocollo di rete Icom — porte 50001 controllo/login/token, 50002 CI-V, 50003 audio opzionale — con login utente/password e token rinnovato ogni 60 secondi) oppure via **USB** (il Cardputer fa da host USB, radio riconosciuta come porta seriale CDC-ACM), alternative tra loro.
+- **Rotore az/el automatico** (aggiornato 1 volta al secondo): attivo solo quando il rotore è agganciato via ESP-NOW e calibrato per il passaggio corrente, nella finestra AOS→LOS del satellite in tracking. Calcola azimut/elevazione reali dal modello orbitale e li confronta col centro-corsa calibrato (il centro dell'arco del passaggio specifico, non un riferimento fisso come il Nord — va ricalcolato se cambia il passaggio); se la differenza supera il range utile del servo, tenta automaticamente la tecnica del **"flip"** (azimut+180°, elevazione invertita) per restare nella corsa meccanica.
+- **Calibrazione rotore**: prima di ogni tracking con un passaggio "nuovo" (centro-arco diverso di oltre 20° da quello già calibrato, o satellite diverso), il firmware forza una schermata di calibrazione: centra e spegne i servo, indica all'operatore dove orientare manualmente il treppiede, che poi conferma. Il pairing ESP-NOW del rotore è indipendente da quello della Loop Magnetica: i due dispositivi si agganciano/sganciano senza interferire a vicenda.
+
+### Loop Magnetica (comando wireless)
+
+- Protocollo ESP-NOW dedicato e indipendente da quello del rotore, condiviso col firmware ricevitore `OLR_LoopRX_v2.0`: comandi di movimento, posizionamento assoluto, azzeramento, stop, lettura stato, impostazione limiti min/max e backlash, pairing.
+- **8 memorie di posizione** nominabili per cambiare banda rapidamente senza dover "cercare" a vista la risonanza.
+- Limiti di corsa impostabili via software, nessun finecorsa fisico: zero e range li definisce l'operatore; beep di conferma al raggiungimento di minimo/massimo/memoria.
+- Il ricevitore ESP32 fa anche da Access Point con pagina web di controllo manuale, per pilotare la Loop anche senza Cardputer (es. da smartphone).
+
+### DX Cluster
+
+- Connessione telnet configurabile (host/porta, default `dxfun.com:8000`), con una sequenza di login temporizzata (attesa minima/massima prima di richiedere gli ultimi 30 spot, o finché il server non è "silenzioso" da un certo tempo) per evitare che il comando venga ignorato se inviato troppo presto — con un secondo tentativo automatico se il primo non produce risultati.
+- Buffer di spot con filtri per banda (12 bande, 160m–6m) e modo (CW/SSB/DIGI/tutti), dimensione testo regolabile.
+- Alla riconnessione gli spot vecchi restano visibili finché non arriva il nuovo elenco completo (nessuno schermo vuoto durante il refresh).
+
+### POTA / SOTA
+
+- Spot scaricati dalle rispettive API ufficiali, con filtri per fonte (tutte/solo POTA/solo SOTA), banda e modo.
+- **Aggiornamento automatico** configurabile: spento, oppure ogni 1/5/10/15 minuti, scaricato in background senza interrompere la visualizzazione della lista corrente.
+
+### Calendario Contest
+
+- Fonte: feed RSS del **WA7BNM Contest Calendar** (eventi dei successivi ~8 giorni, con orari e link al dettaglio), con parsing di diversi formati di data/ora e gestione corretta del cambio d'anno.
+- Cache offline su SD: senza connessione mostra l'ultimo calendario scaricato.
+
+### GPS e orario
+
+- Parser NMEA (frasi RMC e GGA, con verifica del checksum) per data/ora UTC, posizione, quota e numero di satelliti in vista; da qui si deriva anche il **locatore Maidenhead** usato nei calcoli satellitari.
+- Modulo di riferimento M5Stack Unit GPS v1.1 su porta Grove, pin e baud rate configurabili dai Settings.
+
+### Impostazioni generali
+
+- Schermata **Setting CW** dedicata con tutti i parametri di ricezione e trasmissione descritti sopra (velocità, tono, volume, keyer, pin Grove, auto-velocità...).
+- Impostazioni di sistema: due reti WiFi memorizzabili, sincronizzazione ora/data UTC da internet, standby e luminosità schermo, offset UTC, host/porta del DX Cluster — tutte persistite su file di configurazione testuale sulla SD e ricaricate all'avvio.
+
+### Display esterno (mirror 320×240)
+
+- Driver dedicato per pannello ILI9341 320×240 via SPI che duplica/estende le schermate principali (Log, CW Trainer, Satelliti/Tracking, Cluster, Loop) con layout nativi a tutto schermo pensati per la leggibilità su schermo più grande, non un semplice mirror in scala.
+
 ## Hardware
 
 - M5Stack Cardputer ADV (ESP32-S3FN8, nessuna PSRAM, 512 KB SRAM)
