@@ -171,4 +171,14 @@ Questo progetto è in gran parte scritto da zero, ma alcune parti si appoggiano 
 
 ## Licenza
 
-Repository privato. Le porzioni derivate da CP705 restano soggette alla licenza MIT originale (testo completo in [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md)); il resto del codice è © IU1OLR, tutti i diritti riservati salvo diverso accordo.
+Il codice di questo progetto (© IU1OLR) è distribuito sotto **[PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0)**, con alcune condizioni aggiuntive — testo completo in [`LICENSE`](LICENSE). In breve:
+
+- **Uso libero solo non commerciale**: studio, uso personale, progetti hobbistici/amatoriali, didattica, enti non profit. Qualsiasi uso commerciale richiede un accordo separato con l'autore.
+- **Obbligo di contatto**: chi vuole usare, modificare o distribuire una parte sostanziale del codice deve prima contattare l'autore (via GitHub [@PaoloIU1OLR](https://github.com/PaoloIU1OLR) o email iu1oscarlimaradio@gmail.com).
+- **Obbligo di condivisione**: chi realizza modifiche o opere derivate deve comunicarle all'autore e, se le distribuisce a terzi, renderle disponibili con le stesse condizioni.
+
+Le porzioni derivate da CP705 restano inoltre soggette alla licenza MIT originale (testo completo in [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md)).
+
+## Supporto al progetto
+
+Se il firmware ti è utile e vuoi offrirmi un caffè: **[paypal.me/PaoloRendano](https://paypal.me/PaoloRendano)** — grazie! 📻
