@@ -9,7 +9,7 @@ Autore: **IU1OLR**
 | Cartella | Contenuto |
 |---|---|
 | [`OLR_Suite/`](OLR_Suite/) | Firmware principale per il Cardputer ADV (Log, CW Trainer, CW Assist, Satelliti/IC-705, Loop) |
-| [`firmware_loop/`](firmware_loop/) | Firmware ESP32 ricevitore per la Loop Magnetica (ESP-NOW + AP/pagina web) |
+| [`firmware_loop/`](firmware_loop/) | Firmware ESP32 ricevitore per la Loop Magnetica — `OLR_LoopRX_v2.0` (ESP-NOW + AP/pagina web) |
 | [`firmware_rotore/`](firmware_rotore/) | Firmware ESP32 ricevitore per il rotore az/el satellitare (ESP-NOW + AP/pagina web) |
 | [`rotore_3d/`](rotore_3d/) | Disegni OpenSCAD (.scad) della tasca/staffa per i servo del rotore, due varianti per diametro boom |
 
@@ -60,12 +60,11 @@ All'inizio di `OLR_Suite/OLR_Suite_v2.7.ino` si sceglie la build decommentando *
 
 ## Firmware precompilati
 
-- [`OLR_Suite/firmware_bin/`](OLR_Suite/firmware_bin/) — binari della suite v2.7 per Cardputer ADV, pronti per il flash via SD + [M5Launcher](https://github.com/bmorcelli/M5Launcher) oppure via `esptool`:
-  - `OLR_Suite_v2.7.ino.bin` — applicazione (da usare con M5Launcher)
-  - `OLR_Suite_v2.7.ino.merged.bin` — immagine completa (bootloader + partizioni + app) per flash diretto via USB
-  - `OLR_Suite_v2.7.ino.bootloader.bin`, `OLR_Suite_v2.7.ino.partitions.bin`, `boot_app0.bin` — componenti separati
-- [`firmware_rotore/firmware_bin/`](firmware_rotore/firmware_bin/) — stessa struttura di binari per l'ESP32 del rotore az/el
-- `firmware_loop` non ha ancora un binario precompilato in repo: va compilato dal sorgente
+Tutti e tre i moduli hanno i binari compilati pronti al flash (app-only `.bin` per M5Launcher, `.merged.bin` per flash diretto via USB con `esptool`, più bootloader/partizioni separati):
+
+- [`OLR_Suite/firmware_bin/`](OLR_Suite/firmware_bin/) — suite v2.7 per Cardputer ADV
+- [`firmware_loop/firmware_bin/`](firmware_loop/firmware_bin/) — `OLR_LoopRX_v2.0` per l'ESP32 della Loop Magnetica
+- [`firmware_rotore/firmware_bin/`](firmware_rotore/firmware_bin/) — per l'ESP32 del rotore az/el
 
 ## Disegni 3D del rotore
 
