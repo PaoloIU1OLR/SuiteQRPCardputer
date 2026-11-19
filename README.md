@@ -11,7 +11,7 @@ Autore: **IU1OLR**
 | [`OLR_Suite/`](OLR_Suite/) | Firmware principale per il Cardputer ADV (Log, CW Trainer, CW Assist, Satelliti/IC-705, Loop) |
 | [`firmware_loop/`](firmware_loop/) | Firmware ESP32 ricevitore per la Loop Magnetica — `OLR_LoopRX_v2.0` (ESP-NOW + AP/pagina web) |
 | [`firmware_rotore/`](firmware_rotore/) | Firmware ESP32 ricevitore per il rotore az/el satellitare (ESP-NOW + AP/pagina web) |
-| [`rotore_3d/`](rotore_3d/) | Disegni OpenSCAD (.scad) della tasca/staffa per i servo del rotore, due varianti per diametro boom |
+| [`rotore_3d/`](rotore_3d/) | Disegni 3D (OpenSCAD .scad + progetto slicer .3mf) della tasca/staffa per i servo del rotore |
 
 ## Moduli (Cardputer ADV)
 
@@ -125,7 +125,7 @@ Il firmware supporta anche IC-705, Xiegu G90/X6100, QRP Labs QMX e (tr)uSDX nell
 - Scheda **M5Cardputer** (pacchetto M5Stack)
 - Schema di partizione **Huge APP (3 MB)**
 
-All'inizio di `OLR_Suite/OLR_Suite_v2.7.ino` si sceglie la build decommentando **una sola** delle macro:
+All'inizio di `OLR_Suite/OLR_Suite_v2.8.ino` si sceglie la build decommentando **una sola** delle macro:
 
 | Macro | Contenuto |
 |---|---|
@@ -146,18 +146,19 @@ All'inizio di `OLR_Suite/OLR_Suite_v2.7.ino` si sceglie la build decommentando *
 
 Tutti e tre i moduli hanno i binari compilati pronti al flash (app-only `.bin` per M5Launcher, `.merged.bin` per flash diretto via USB con `esptool`, più bootloader/partizioni separati):
 
-- [`OLR_Suite/firmware_bin/`](OLR_Suite/firmware_bin/) — suite v2.7 per Cardputer ADV
+- [`OLR_Suite/firmware_bin/`](OLR_Suite/firmware_bin/) — suite v2.8 per Cardputer ADV
 - [`firmware_loop/firmware_bin/`](firmware_loop/firmware_bin/) — `OLR_LoopRX_v2.0` per l'ESP32 della Loop Magnetica
 - [`firmware_rotore/firmware_bin/`](firmware_rotore/firmware_bin/) — per l'ESP32 del rotore az/el
 
 ## Disegni 3D del rotore
 
-In [`rotore_3d/`](rotore_3d/) ci sono i disegni OpenSCAD della tasca/staffa che alloggia i due servo DS3230 Pro del rotore az/el, in due varianti per il diametro del tubo boom su cui si monta:
+In [`rotore_3d/`](rotore_3d/) ci sono i disegni della tasca/staffa che alloggia i due servo DS3230 Pro del rotore az/el:
 
-- `rotore_boom60.scad` — variante per boom ~60 mm
-- `rotore_boom90.scad` — variante per boom ~90 mm (versione più recente)
+- `rotore_boom60.scad` — variante OpenSCAD per boom ~60 mm
+- `rotore_boom90.scad` — variante OpenSCAD per boom ~90 mm
+- `rotore_v4.3mf` — versione 4 del progetto, già pronta per lo slicer (formato 3MF)
 
-Si aprono e si esportano in STL con [OpenSCAD](https://openscad.org/).
+Gli `.scad` si aprono e si esportano in STL con [OpenSCAD](https://openscad.org/); il `.3mf` si apre direttamente nello slicer (es. Bambu Studio, PrusaSlicer, Orca Slicer).
 
 ## Crediti e codice di terze parti
 

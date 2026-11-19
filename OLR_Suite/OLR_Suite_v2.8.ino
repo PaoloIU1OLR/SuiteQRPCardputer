@@ -376,7 +376,7 @@ enum CWTrainingMode { MODE_STANDARD, MODE_GROUPS_5, MODE_CALLSIGNS, MODE_KOCH };
 static const char kochOrder[] = "KMURESNAPTLWI.JZFOYVG5Q92H38B?47C1D60X";
 #define KOCH_MAX 38
 int kochLevel = 2, kochWin = 0, kochWinOk = 0;
-#define APP_VERSION "2.7"
+#define APP_VERSION "2.8"
 CWTrainingMode currentTrainingMode = MODE_STANDARD;
 enum TrainPhase { PH_LISTEN, PH_INPUT };
 TrainPhase trainPhase = PH_LISTEN;
@@ -678,10 +678,11 @@ void loopOnRecv(const esp_now_recv_info* info, const uint8_t* data, int len) {
 // =====================================================================
 #define ROTOR_MAGIC   0xBD
 #define ROTOR_PROTO   1
-enum : uint8_t { RCMD_PAIR = 1, RCMD_GOTO = 2, RCMD_PARK = 3, RCMD_GET = 4, RCMD_STOP = 5 };
+enum : uint8_t { RCMD_PAIR = 1, RCMD_GOTO = 2, RCMD_PARK = 3, RCMD_GET = 4, RCMD_STOP = 5, RCMD_PASS_LOAD = 6 };
 #define RRSP_STATUS   0xA2
 #define RFLAG_PAIRED  0x01
 #define RFLAG_PARKED  0x02
+#define RFLAG_PASS    0x04
 struct __attribute__((packed)) RotorCmd {
     uint8_t  magic, type, proto, _pad;
     int16_t  az, el;
@@ -693,10 +694,26 @@ struct __attribute__((packed)) RotorStatus {
     uint16_t fwVersion;
     uint32_t lastSeq;
 };  // 16 byte
+// Passaggio autonomo (RCMD_PASS_LOAD): manda al rotore l'intera traiettoria in un colpo solo,
+// cosi' lui la segue da se' senza bisogno di comandi continui (vedi rotorSendPass() piu' avanti).
+// NB: 48 e' hardcoded (non TRK_PTS, dichiarato piu' avanti nel file) - deve combaciare con TRK_PTS
+// e con ROTOR_PASS_MAX_PTS nel firmware del rotore; c'e' una static_assert piu' avanti che lo verifica.
+constexpr uint8_t ROTOR_PASS_MAX_PTS = 48;
+struct __attribute__((packed)) RotorPassPoint { int16_t az, el; };  // 4 byte
+struct __attribute__((packed)) RotorPassCmd {
+    uint8_t  magic, type, proto, count;
+    uint32_t seq;
+    uint32_t startDelayMs, durationMs;
+    RotorPassPoint pts[ROTOR_PASS_MAX_PTS];
+};  // 16 + 4*TRK_PTS byte
 
 constexpr int16_t ROTOR_SERVO_CENTER = 1350;   // 135.0 gradi, centro dei 270 di corsa
 constexpr int16_t ROTOR_SERVO_MIN    = 0;
 constexpr int16_t ROTOR_SERVO_MAX    = 2700;
+// Limite di sicurezza MECCANICO sull'elevazione (gradi sopra l'orizzonte): con boom lungo ~1m
+// oltre questo punto il boom impatta sulla forcella del rotore. 90.0 = mai oltre lo zenit.
+// Da RESTRINGERE (es. 80-85) una volta misurato il vero angolo libero sul disegno Fusion360.
+constexpr float ROTOR_EL_MAX_DEG = 90.0f;
 
 uint8_t  rotorMac[6] = {0,0,0,0,0,0};
 bool     rotorPaired = false;
@@ -708,10 +725,14 @@ int16_t  rotorRemoteAz = 0, rotorRemoteEl = 0;     // ultimo stato servo ricevut
 bool     rotorRemoteParked = false;
 
 int16_t  rotorTrimDeciDeg = 0;         // correzione meccanica fissa (bussola/montaggio), persiste tra calibrazioni
+int16_t  rotorElTrimDeciDeg = 0;       // correzione meccanica fissa dello zero elevazione (corno del servo), persiste sempre
+bool     rotorAzReverse = true;        // true se il corno del servo azimut è montato al contrario (senso di rotazione invertito) - confermato invertito sul tuo rotore
 bool     rotorCalibrated = false;      // true se orientato per il passaggio CORRENTE
 float    rotorCalibCenterAz = 0;       // bearing bussola a cui e' orientata la base (centro corsa AZ)
 unsigned long rotorLastSendMs = 0;
 int      rotorTrackedSat = -1;         // trkSat per cui vale la calibrazione attuale (-1 = nessuna)
+bool     rotorPassSent = false;        // true se il passaggio CORRENTE e' gia' stato inviato in blocco al rotore
+                                        // (rotorTick() smette di mandare GOTO continui: il rotore e' autonomo)
 
 enum RotorUiState : uint8_t { ROTOR_UI_CALIB, ROTOR_UI_READY };
 RotorUiState rotorUiState = ROTOR_UI_READY;
@@ -834,6 +855,29 @@ static void rotorUnpair() {
 
 static bool rotorIsLinked() { return rotorPaired && (millis() - rotorLastRecv < 3000); }
 
+// Heartbeat periodico: il rotore risponde con lo stato SOLO quando riceve un comando
+// (non manda nulla di spontaneo). Senza polling, appena non c'e' un passaggio attivo che
+// fa scorrere i GOTO (rotorTick()), rotorIsLinked() scade dopo 3s e lo schermo mostra
+// "LINK PERSO" anche se il rotore sta benissimo. Niente a che fare con rotorSendPass():
+// qui NON si manda nulla mentre un passaggio autonomo e' caricato, apposta, per lasciare
+// il radio libero (es. Doppler 705) com'era nell'idea originale.
+static unsigned long rotorHeartbeatMs = 0;
+static bool onRotorScreen() {
+    switch (currentAppState) {
+        case APP_TRACK: case APP_TRACK_ROT:
+            return true;
+        default: return false;
+    }
+}
+static void rotorHeartbeatTick() {
+    if (!rotorPaired || rotorPassSent || !onRotorScreen()) return;
+    unsigned long now = millis();
+    if (now - rotorHeartbeatMs >= 1500) {
+        rotorHeartbeatMs = now;
+        rotorSendRaw(RCMD_GET, 0, 0);
+    }
+}
+
 // Dispatcher unico per il callback ESP-NOW: lo smistiamo in base al magic byte
 // (0xBC = Loop, 0xBD = Rotore). ESP-NOW permette un solo callback registrato.
 static void espNowDispatchRecv(const esp_now_recv_info* info, const uint8_t* data, int len) {
@@ -889,6 +933,17 @@ static void loopSendCmd(uint8_t type, int32_t value) {
     esp_now_send(dst, (uint8_t*)&p, sizeof(p));
 }
 
+// Variante per MEM_GO: l'indice memoria va nel campo idx, non in value
+// (loopSendCmd mette sempre idx=0, quindi richiamava sempre la memoria 0)
+static void loopSendMemGo(uint8_t idx) {
+    if (!loopEspNowInited) loopEspNowInit();
+    if (!loopPaired) return;
+    LoopCmd p = {};
+    p.magic = LOOP_MAGIC; p.type = LCMD_MEM_GO; p.proto = LOOP_PROTO; p.idx = idx;
+    p.value = 0; p.seq = ++loopSeq;
+    esp_now_send(loopMac, (uint8_t*)&p, sizeof(p));
+}
+
 // Variante per MEM_SET: trasporta idx + nome + value (LOOP_POS_CURRENT = posizione attuale)
 static void loopSendMemSet(uint8_t idx, const char* name, int32_t value) {
     if (!loopEspNowInited) loopEspNowInit();
@@ -908,8 +963,15 @@ static void loopRequestMemList() {
 // La Loop invia stato spontaneo ogni 1s solo se vede attivita' dal master negli ultimi 30s.
 // Senza heartbeat, aprendo una schermata senza comandi, il link scade dopo pochi secondi.
 static unsigned long loopHeartbeatMs = 0;
+static bool onLoopScreen() {
+    switch (currentAppState) {
+        case APP_LOOP_MENU: case APP_LOOP_MEMORIES: case APP_LOOP_LIMITS: case APP_LOOP_CALIB:
+            return true;
+        default: return false;
+    }
+}
 static void loopHeartbeatTick() {
-    if (!loopPaired) return;
+    if (!loopPaired || !onLoopScreen()) return;   // non tocca la radio se non si e' sulla schermata Loop
     unsigned long now = millis();
     if (now - loopHeartbeatMs >= 8000) {
         loopHeartbeatMs = now;
@@ -1009,8 +1071,8 @@ sgp4lite::Observer obs;
 uint32_t tleDownloaded = 0;            // quando sono stati scaricati i TLE (secondi dal 2000)
 
 // ==================== SATELLITI ====================
-const int MAX_XP = 36;
-const int MAX_SATS = 26;
+const int MAX_XP = 40;   // 36 + margine: le 2 righe DEMO sono aggiunte per ultime e con la lista piena restavano fuori
+const int MAX_SATS = 28;   // 26 + margine: il DEMO va aggiunto per ultimo e con la lista piena restava fuori
 Xpdr xps[MAX_XP];
 int nXp = 0;
 Sat sats[MAX_SATS];
@@ -1040,6 +1102,7 @@ int trkXp = 0;                         // transponder scelto
 Pass trkPass;
 bool trkPassOk = false;
 const int TRK_PTS = 48;
+static_assert(TRK_PTS == ROTOR_PASS_MAX_PTS, "TRK_PTS deve combaciare con ROTOR_PASS_MAX_PTS (passaggio autonomo rotore)");
 float trkAz[TRK_PTS], trkEl[TRK_PTS];
 int trkPage = 0;                       // 0 tracking, 1 dettagli passaggio
 uint32_t trkDnSat = 0;                 // lineari: punto del transponder scelto (downlink al satellite, Hz)
@@ -1945,8 +2008,20 @@ static void aosAlarmTick() {
 }
 #endif
 
+// Diagnostica: stampa il canale WiFi reale ogni volta che ci si connette a una rete
+// (utile per verificare se coincide col canale fisso usato da ESP-NOW per rotore/loop)
+static void wifiChannelDiagTick() {
+    static bool wasConnected = false;
+    bool nowConnected = (WiFi.status() == WL_CONNECTED);
+    if (nowConnected && !wasConnected) {
+        Serial.printf("[WIFI] connesso a '%s' canale %d\n", WiFi.SSID().c_str(), WiFi.channel());
+    }
+    wasConnected = nowConnected;
+}
+
 void loop() {
     M5Cardputer.update(); uiPresentTick();
+    wifiChannelDiagTick();
 #if FEAT_SAT
     aosAlarmTick();
 #endif
@@ -1956,6 +2031,7 @@ void loop() {
     loopHeartbeatTick();
 #if FEAT_SAT
     rotorTick();
+    rotorHeartbeatTick();
 #endif
 #if FEAT_LOG
     clusterPump();               // il cluster continua a ricevere anche a schermo spento
@@ -2304,6 +2380,8 @@ static void parseConfigLine(const String& k, const String& v) {
 #endif
     else if (k == "ROTORMAC") { uint8_t m[6]; if (strToMac(v.c_str(), m)) { memcpy(rotorMac, m, 6); rotorPaired = true; } }
     else if (k == "ROTORTRIM") rotorTrimDeciDeg = v.toInt();
+    else if (k == "ROTORELTRIM") rotorElTrimDeciDeg = v.toInt();
+    else if (k == "ROTORAZREV") rotorAzReverse = v.toInt() != 0;
     else if (k == "MAX") maxLimit = v.toInt();
     else if (k == "CWPM") charWpm = v.toInt();
     else if (k == "EWPM") effWpm = v.toInt();
@@ -2383,6 +2461,7 @@ static bool isOwnedKey(const String& k) {
     static const char* const keys[] = {"CALL", "POTA", "CONTEST", "CTYPE", "CONTESTSER", "MIN", "MAX", "CWPM", "EWPM", "TONE", "VOL", "DELAY", "DUR", "AUTO",
         "AUTOENTER", "VVV", "KMODE", "KOCH", "SPOTAUTO", "KSWAP", "KDIT", "KDAH", "SLEEP", "BRIGHT", "UTCOFF", "CLHOST",
         "CLPORT", "CLSIZE", "AUTOSYNC", "CUSTOMON", "CUSTOM", "TXWPM", "LOOPMAC", "TXTONE", "TXVOL", "TXDUR", "TXAUTO", "EXTDISP",
+        "ROTORMAC", "ROTORTRIM", "ROTORELTRIM", "ROTORAZREV",
         };
     for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) if (k == keys[i]) return true;
     if (k.length() == 4 && k.startsWith("MEM")) return true;
@@ -2498,6 +2577,8 @@ void saveConfigToSD() {
 #endif
     if (rotorPaired) f.printf("ROTORMAC=%s\n", macToStr(rotorMac).c_str());
     f.printf("ROTORTRIM=%d\n", rotorTrimDeciDeg);
+    f.printf("ROTORELTRIM=%d\n", rotorElTrimDeciDeg);
+    f.printf("ROTORAZREV=%d\n", rotorAzReverse ? 1 : 0);
     f.printf("MAX=%d\n", maxLimit);
     for (int i = 0; i < 8; i++) f.printf("MEM%d=%s,%d\n", i + 1, loopMemories[i].name, loopMemories[i].steps);
     f.printf("CWPM=%d\n", charWpm);
@@ -3548,14 +3629,21 @@ static bool spotDue() { return false; }
 
 static void bgBegin(bool ntp, bool spots) {
 #if FEAT_LOG
-    if (clConnected) return;
+    if (clConnected) { Serial.println("[BGSYNC] abort: cluster gia' connesso"); return; }
 #endif
 #if FEAT_RADIO
-    if (radioUsesWifi()) return;                       // la radio sta usando il WiFi: non toccarlo
+    if (radioUsesWifi()) { Serial.println("[BGSYNC] abort: radio sta usando il WiFi"); return; }
 #endif
-    if (bgState != BG_IDLE || wifiSavedCount() == 0) return;
+#if FEAT_LOOP
+    if (loopPaired) { Serial.println("[BGSYNC] abort: loop agganciata via ESP-NOW, non toccare il WiFi"); return; }
+#endif
+#if FEAT_SAT
+    if (rotorPaired) { Serial.println("[BGSYNC] abort: rotore agganciato via ESP-NOW, non toccare il WiFi"); return; }
+#endif
+    if (bgState != BG_IDLE) { Serial.println("[BGSYNC] abort: bgState non IDLE"); return; }
+    if (wifiSavedCount() == 0) { Serial.println("[BGSYNC] abort: nessuna rete WiFi salvata"); return; }
     if (spots && !ntp && autoSyncTime && !clockSynced) ntp = true;     // gia' collegati: si sincronizza anche l'ora
-    if (!ntp && !spots) return;
+    if (!ntp && !spots) { Serial.printf("[BGSYNC] abort: niente da fare (ntp=%d spots=%d autoSync=%d clockSynced=%d)\n", ntp, spots, autoSyncTime, clockSynced); return; }
     bgWantNtp = ntp; bgWantSpots = spots;
     WiFi.disconnect(true);
     WiFi.mode(WIFI_STA);
@@ -3564,6 +3652,7 @@ static void bgBegin(bool ntp, bool spots) {
     bgT0 = millis();
     bgTried = true;
     needsRedraw = true;
+    Serial.printf("[BGSYNC] avviato: ntp=%d spots=%d\n", ntp, spots);
 }
 
 void bgSyncBegin() { bgBegin(autoSyncTime && !clockSynced, spotDue()); }
@@ -3607,30 +3696,35 @@ void bgSyncStep() {
     unsigned long now = millis();
     if (bgState == BG_SCAN) {
         int n = WiFi.scanComplete();
-        if (n == WIFI_SCAN_RUNNING) { if (now - bgT0 > 15000) bgFinish(); return; }
+        if (n == WIFI_SCAN_RUNNING) { if (now - bgT0 > 15000) { Serial.println("[BGSYNC] SCAN timeout"); bgFinish(); } return; }
+        Serial.printf("[BGSYNC] SCAN risultato n=%d\n", n);
         bgCc = wifiBuildCandidates(n, bgCand, bgRs);
         WiFi.scanDelete();
-        if (bgCc == 0) { bgFinish(); return; }
+        if (bgCc == 0) { Serial.println("[BGSYNC] abort: nessuna rete nota trovata nella scansione"); bgFinish(); return; }
         bgIdx = 0;
+        Serial.printf("[BGSYNC] CONN a '%s' (candidato %d/%d)\n", wifiSsid[bgCand[0]], 1, bgCc);
         WiFi.begin(wifiSsid[bgCand[0]], wifiPass[bgCand[0]]);
         bgT0 = now;
         bgState = BG_CONN;
     } else if (bgState == BG_CONN) {
         if (WiFi.status() == WL_CONNECTED) {
-            if (bgWantNtp) { ntpStart(); bgState = BG_NTP; bgT0 = now; }
+            Serial.println("[BGSYNC] CONN riuscita");
+            if (bgWantNtp) { ntpStart(); bgState = BG_NTP; bgT0 = now; Serial.println("[BGSYNC] NTP avviato"); }
             else if (bgWantSpots) bgBeginFetch(now);
             else bgFinish();
             return;
         }
         if (now - bgT0 > 12000) {
             bgIdx++;
-            if (bgIdx >= bgCc) { bgFinish(); return; }
+            if (bgIdx >= bgCc) { Serial.println("[BGSYNC] abort: connessione fallita su tutte le reti candidate"); bgFinish(); return; }
+            Serial.printf("[BGSYNC] CONN a '%s' (candidato %d/%d)\n", wifiSsid[bgCand[bgIdx]], bgIdx + 1, bgCc);
             WiFi.disconnect(false);
             WiFi.begin(wifiSsid[bgCand[bgIdx]], wifiPass[bgCand[bgIdx]]);
             bgT0 = now;
         }
     } else if (bgState == BG_NTP) {                    // ntpPoll() applica l'ora
         if (!ntpPending || now - bgT0 > 25000) {
+            Serial.printf("[BGSYNC] NTP fine (clockSynced=%d)\n", clockSynced);
             ntpPending = false;
             if (bgWantSpots) bgBeginFetch(now); else bgFinish();
         }
@@ -4914,6 +5008,48 @@ static bool demoLook(double t, sgp4lite::Look& L) {
     return true;
 }
 
+// Il DEMO non ha un'orbita vera quindi predStep() lo salta: per poterlo scegliere SEMPRE
+// (sia da ELENCO, dove c'e' gia' di suo, sia da PASSAGGI, utile per fare dei test es. col
+// rotore senza aspettare un satellite vero) gli teniamo un'unica voce sintetica dedicata in
+// passes[], che si rinfresca ad ogni apertura della schermata PASSAGGI così non scade mai
+// (altrimenti con los = adesso+8min, se non la si rinfresca, dopo 8 minuti scompare).
+// demoTca e' usato solo qui, in prestito, e ripristinato subito dopo: non sposta il
+// passaggio DEMO eventualmente in corso sul tracking vero e proprio.
+static void refreshDemoPassEntry() {
+    if (!clockSet || !qthOk) return;
+    int di = -1;
+    for (int i = 0; i < nSats; i++) if (sats[i].norad == DEMO_NORAD) { di = i; break; }
+    if (di < 0) return;
+    // si cerca per contenuto (sat == DEMO), non per indice: l'array passes[] viene
+    // riordinato ad ogni chiamata (qsort per AOS), quindi un indice salvato da una
+    // volta all'altra non e' piu' affidabile e creerebbe una voce duplicata ad ogni giro.
+    int slot = -1;
+    for (int i = 0; i < nPasses; i++) if (passes[i].sat == (uint8_t)di) { slot = i; break; }
+    uint32_t now = nowEpoch();
+    if (slot >= 0 && passes[slot].los >= now) return;   // ancora valida (in corso o nel futuro): non la si ricrea ad ogni redraw, altrimenti il conto alla rovescia resterebbe sempre fermo a 15s
+    if (slot < 0) {
+        if (nPasses >= MAX_PASSES) return;
+        slot = nPasses++;
+    }
+    double saveTca = demoTca;
+    double aos = nowT() + 15.0;
+    demoTca = aos + DEMO_DUR / 2.0;
+    sgp4lite::Look La, Lm, Ll;
+    demoLook(aos, La);
+    demoLook(aos + DEMO_DUR / 2.0, Lm);
+    demoLook(aos + DEMO_DUR, Ll);
+    demoTca = saveTca;
+    Pass& p = passes[slot];
+    memset(&p, 0, sizeof(p));
+    p.sat = (uint8_t)di;
+    p.aos = (uint32_t)lround(aos);
+    p.tca = (uint32_t)lround(aos + DEMO_DUR / 2.0);
+    p.los = (uint32_t)lround(aos + DEMO_DUR);
+    p.maxEl = (float)Lm.el;
+    p.aosAz = (float)La.az;
+    p.losAz = (float)Ll.az;
+}
+
 static uint32_t mhzToHz(const String& s) {
     double v = atof(s.c_str());
     return (uint32_t)(v * 1000000.0 + 0.5);
@@ -5179,6 +5315,7 @@ void predStep() {
     unsigned long t0 = millis();
     while (millis() - t0 < 15) {
         if (pSat >= nSats) {
+            refreshDemoPassEntry();
             qsort(passes, nPasses, sizeof(Pass), passCmp);
             predRunning = false;
             predValid = true;
@@ -5226,11 +5363,14 @@ static bool findNextPass(int si, Pass& p) {
 //  SCHERMATA PASSAGGI
 // =====================================================================
 static int passBuildView(int* idx) {
+    refreshDemoPassEntry();                               // sempre presente e mai scaduto
+    if (nPasses > 0) qsort(passes, nPasses, sizeof(Pass), passCmp);   // riordina per AOS piu' vicino
     int n = 0;
     uint32_t now = clockSet ? nowEpoch() : 0;
     for (int i = 0; i < nPasses; i++) {
         if (passes[i].los + 0 < now) continue;
-        if (passFavOnly && !sats[passes[i].sat].fav) continue;
+        bool isDemo = sats[passes[i].sat].norad == DEMO_NORAD;
+        if (passFavOnly && !sats[passes[i].sat].fav && !isDemo) continue;   // il DEMO si vede sempre, serve per i test
         idx[n++] = i;
     }
     return n;
@@ -5344,7 +5484,8 @@ void drawPasses() {
         SCR.setCursor(3, 101);
         SCR.print(b);
     }
-    drawHint(K_UP K_DN " INVIO segui  F preferiti  R ricalc.");
+    if (rotorPaired) drawHint(K_UP K_DN " INVIO segui+invia rotore  F pref.  R ricalc.");
+    else drawHint(K_UP K_DN " INVIO segui  F preferiti  R ricalc.");
 }
 
 void handlePassesInput() {
@@ -5634,6 +5775,7 @@ void handleSatListInput() {
 static const double C_KMS = 299792.458;
 
 static void trkComputeTrack() {
+    rotorPassSent = false;   // il passaggio (ri)calcolato e' diverso da quello eventualmente gia' inviato al rotore
     trkPassOk = findNextPass(trkSat, trkPass);
     if (!trkPassOk) return;
     double span = (double)trkPass.los - trkPass.aos;
@@ -5675,6 +5817,7 @@ static bool rotorPassCenterAz(float& centerAz, float& halfSpan) {
 static void rotorTick() {
     if (!rotorPaired || !rotorCalibrated) return;
     if (rotorTrackedSat != trkSat || !trkPassOk) return;
+    if (rotorPassSent) return;   // il rotore ha gia' l'intero passaggio e lo segue da solo: non serve piu' niente
     double t = nowT();
     if (t < trkPass.aos || t > trkPass.los) return;   // fuori dalla finestra del passaggio
     if (millis() - rotorLastSendMs < 1000) return;
@@ -5685,21 +5828,63 @@ static void rotorTick() {
     float az = L.az, el = L.el < 0 ? 0 : L.el;
 
     float diff = rotorAngDiff(az, rotorCalibCenterAz);   // -180..180 rispetto al centro corsa
-    if (fabs(diff) > 134.0f) {
-        // fuori dalla corsa disponibile: proviamo la tecnica standard "flip" (az+180 / el=180-el)
-        float az2 = az + 180.0f; if (az2 >= 360.0f) az2 -= 360.0f;
-        float diff2 = rotorAngDiff(az2, rotorCalibCenterAz);
-        float el2 = 180.0f - el;
-        if (fabs(diff2) <= 134.0f && el2 >= -134.0f && el2 <= 134.0f) { diff = diff2; el = el2; }
-    }
+    if (rotorAzReverse) diff = -diff;   // corno del servo azimut montato al contrario
+    // NB: tecnica "flip" (az+180 / el=180-el) RIMOSSA volutamente: manderebbe l'elevazione oltre i
+    // 90 gradi (verso/oltre lo zenit), e con un boom lungo un metro questo porta il boom a impattare
+    // fisicamente sulla forcella del rotore. Meglio perdere l'inseguimento esatto nei pochi gradi
+    // finali di un passaggio quasi-zenitale (diff resta all'estremo) che rischiare una collisione.
     diff = constrain(diff, -134.0f, 134.0f);
-    el = constrain(el, -134.0f, 134.0f);
+    el = constrain(el, 0.0f, ROTOR_EL_MAX_DEG);   // mai oltre il massimo di sicurezza meccanico (vedi sotto)
 
     int16_t azDeci = ROTOR_SERVO_CENTER + (int16_t)roundf(diff * 10.0f) + rotorTrimDeciDeg;
-    int16_t elDeci = ROTOR_SERVO_CENTER + (int16_t)roundf(el * 10.0f);
+    int16_t elDeci = ROTOR_SERVO_CENTER + (int16_t)roundf(el * 10.0f) + rotorElTrimDeciDeg;
     azDeci = constrain(azDeci, ROTOR_SERVO_MIN, ROTOR_SERVO_MAX);
     elDeci = constrain(elDeci, ROTOR_SERVO_MIN, ROTOR_SERVO_MAX);
     rotorSendRaw(RCMD_GOTO, azDeci, elDeci);
+}
+
+// Manda al rotore l'intero passaggio gia' calcolato in trkAz[]/trkEl[] (TRK_PTS punti), convertiti
+// in angoli servo con la stessa logica di rotorTick() punto per punto. Da quel momento il rotore
+// lo segue da solo col proprio clock: il Cardputer puo' usare il WiFi per altro (es. il 705) senza
+// interrompere il tracciamento.
+static bool rotorSendPass() {
+    if (!rotorPaired || !rotorCalibrated || !trkPassOk) return false;
+    double t0 = nowT();
+    double startDelay = trkPass.aos - t0;
+    if (startDelay < 0) startDelay = 0;
+    double duration = trkPass.los - trkPass.aos;
+    if (duration <= 0) return false;
+
+    RotorPassCmd pc = {};
+    pc.magic = ROTOR_MAGIC; pc.type = RCMD_PASS_LOAD; pc.proto = ROTOR_PROTO;
+    pc.count = TRK_PTS;
+    pc.seq = ++rotorSeq;
+    pc.startDelayMs = (uint32_t)lround(startDelay * 1000.0);
+    pc.durationMs = (uint32_t)lround(duration * 1000.0);
+
+    for (int i = 0; i < TRK_PTS; i++) {
+        float az = trkAz[i], el = trkEl[i] < 0 ? 0 : trkEl[i];
+        float diff = rotorAngDiff(az, rotorCalibCenterAz);
+        if (rotorAzReverse) diff = -diff;
+        diff = constrain(diff, -134.0f, 134.0f);
+        el = constrain(el, 0.0f, ROTOR_EL_MAX_DEG);
+        int16_t azDeci = ROTOR_SERVO_CENTER + (int16_t)roundf(diff * 10.0f) + rotorTrimDeciDeg;
+        int16_t elDeci = ROTOR_SERVO_CENTER + (int16_t)roundf(el * 10.0f) + rotorElTrimDeciDeg;
+        pc.pts[i].az = constrain(azDeci, ROTOR_SERVO_MIN, ROTOR_SERVO_MAX);
+        pc.pts[i].el = constrain(elDeci, ROTOR_SERVO_MIN, ROTOR_SERVO_MAX);
+    }
+
+    rotorEspNowInit();
+    esp_now_send(rotorMac, (uint8_t*)&pc, sizeof(pc));
+    rotorPassSent = true;
+    rotorTrackedSat = trkSat;
+    return true;
+}
+
+// STOP/PARK esplicito: cancella un eventuale passaggio autonomo caricato sul rotore e lo centra.
+static void rotorSendStopPark() {
+    rotorSendRaw(RCMD_PARK, 0, 0);
+    rotorPassSent = false;
 }
 
 static int trkXpCount() {
@@ -5775,6 +5960,13 @@ void enterTracking(int satIdx, AppState back) {
             needsRedraw = true;
             return;
         }
+    }
+
+    // Base gia' orientata per questo passaggio (o rotore non agganciato): si invia subito,
+    // senza dover passare per la schermata ROTORE e premere T a mano.
+    if (rotorPaired && trkPassOk) {
+        if (rotorSendPass()) radioSetMsg("Passaggio inviato al rotore (autonomo)", TFT_GREEN);
+        else radioSetMsg("Rotore: invio al passaggio non riuscito", TFT_RED);
     }
 
     currentAppState = APP_TRACK;
@@ -5889,6 +6081,27 @@ void drawTracking(bool full) {
         SCR.setCursor(146, 2);
         SCR.print(hms);
     }
+
+#if FEAT_SAT
+    if (rotorPaired) {
+        bool rLinked = rotorIsLinked();
+        bool rThis = rLinked && rotorCalibrated && rotorTrackedSat == trkSat && trkPassOk;
+        SCR.fillRect(204, 0, 36, 12, TFT_BLACK);
+        SCR.setCursor(204, 2);
+        if (rotorPassSent) {
+            // passaggio autonomo caricato: non serve piu' il link ESP-NOW continuo, quindi
+            // niente a che fare col colore rosso/verde del link - stato a parte, sempre verde.
+            SCR.setTextColor(TFT_GREEN, TFT_BLACK);
+            SCR.print("AUTO");
+        } else {
+            uint16_t rCol = !rLinked ? TFT_RED : (rThis ? TFT_GREEN : TFT_ORANGE);
+            SCR.setTextColor(rCol, TFT_BLACK);
+            SCR.print("ROT");
+        }
+    } else {
+        SCR.fillRect(204, 0, 36, 12, TFT_BLACK);
+    }
+#endif
 
     if (!have) {
         SCR.fillRect(0, 14, 240, 108, TFT_BLACK);
@@ -6126,6 +6339,24 @@ void drawTrackingExt(bool full) {
         extLcd.setCursor(rx, 128); extLcd.print("24h");
     }
 
+#if FEAT_SAT
+    extLcd.fillRect(rx, 160, 120, 18, TFT_BLACK);
+    if (rotorPaired) {
+        bool rLinked = rotorIsLinked();
+        bool rThis = rLinked && rotorCalibrated && rotorTrackedSat == trkSat && trkPassOk;
+        uint16_t rCol = !rLinked ? TFT_RED : (rThis ? TFT_GREEN : TFT_ORANGE);
+        extLcd.setTextSize(1);
+        extLcd.setTextColor(rotorPassSent ? TFT_GREEN : rCol, TFT_BLACK);
+        extLcd.setCursor(rx, 160);
+        extLcd.print(rotorPassSent ? "Rotore: passaggio autonomo" : (!rLinked ? "Rotore: LINK PERSO" : (rThis ? "Rotore: AGGANCIATO" : "Rotore: in attesa")));
+        if (rLinked) {
+            extLcd.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
+            extLcd.setCursor(rx, 170);
+            extLcd.printf("Az%5.1f  El%5.1f", rotorRemoteAz / 10.0f, rotorRemoteEl / 10.0f);
+        }
+    }
+#endif
+
     // RX / TX e Doppler in basso (riga larga)
     if (xi >= 0) {
         const Xpdr& x = xps[xi];
@@ -6237,6 +6468,21 @@ void handleTrackingInput() {
         trkResetTuning();                              // torna al centro del transponder
         needsRedraw = true;
     }
+#if FEAT_SAT
+    // Rotore: T/P funzionano anche da QUI, la schermata su cui si resta normalmente
+    // durante un passaggio (vista polare + Doppler) - prima erano raggiungibili solo
+    // dalla schermata dedicata ROTORE (SAT MENU), che non si visita mai in questo flusso.
+    if (kb.isKeyPressed('t') && rotorPaired && !rotorPassSent && trkSat >= 0 && trkPassOk) {
+        if (rotorSendPass()) radioSetMsg("Passaggio inviato al rotore (autonomo)", TFT_GREEN);
+        else radioSetMsg(!rotorCalibrated ? "Rotore non calibrato per questo passaggio" : "Passaggio troppo breve/invalido", TFT_RED);
+        drawTracking(false);
+    }
+    if (kb.isKeyPressed('p') && rotorPaired) {
+        rotorSendStopPark();
+        radioSetMsg("STOP/PARK rotore", TFT_ORANGE);
+        drawTracking(false);
+    }
+#endif
 }
 
 // =====================================================================
@@ -11373,7 +11619,7 @@ void handleLoopMemoriesInput() {
         int32_t target = loopMemories[selectedMemoryIndex].steps;
         if (loopIsLinked()) {
             // Richiama la memoria direttamente dal Loop: usa i suoi limiti e la sua posizione memorizzata
-            loopSendCmd(LCMD_MEM_GO, selectedMemoryIndex);
+            loopSendMemGo(selectedMemoryIndex);
             loopMemTarget = constrain(target, (int)loopRemoteMin, (int)loopRemoteMax);
         } else {
             motorPosition = constrain(target, minLimit, maxLimit);
@@ -12486,8 +12732,26 @@ void drawTrackRot() {
         SCR.drawCentreString("Centro base: " + String((int)roundf(rotorCalibCenterAz)) + " gradi", 120, 58, 1);
         SCR.drawCentreString("Servo AZ " + String(rotorRemoteAz / 10.0f, 1) + "  EL " + String(rotorRemoteEl / 10.0f, 1), 120, 70, 1);
         bool tracking = rotorTrackedSat == trkSat && trkPassOk && nowT() >= trkPass.aos && nowT() <= trkPass.los;
-        SCR.drawCentreString(tracking ? "Tracking in corso" : "In attesa di un passaggio", 120, 85, 1);
-        drawHint("5=Sgancia  ESC indietro");
+        if (rotorPassSent) {
+            SCR.setTextColor(TFT_GREEN, TFT_BLACK);
+            SCR.drawCentreString("Passaggio caricato sul rotore (autonomo)", 120, 85, 1);
+        } else {
+            SCR.setTextColor(TFT_WHITE, TFT_BLACK);
+            SCR.drawCentreString(tracking ? "Tracking in corso" : "In attesa di un passaggio", 120, 85, 1);
+        }
+        SCR.setTextColor(TFT_WHITE, TFT_BLACK);
+        SCR.drawCentreString("Trim EL: " + String(rotorElTrimDeciDeg / 10.0f, 1) + " gradi  [ , / ]", 120, 97, 1);
+        SCR.setTextColor(rotorAzReverse ? TFT_ORANGE : TFT_WHITE, TFT_BLACK);
+        SCR.drawCentreString(String("AZ invertito: ") + (rotorAzReverse ? "SI" : "no") + "  [r]", 120, 109, 1);
+        SCR.fillRect(0, 119, 240, 10, TFT_BLACK);
+        if (radioMsgRecent()) {
+            SCR.setTextColor(radioMsgCol, TFT_BLACK);
+            SCR.drawCentreString(radioMsg, 120, 119, 1);
+        }
+        SCR.setTextColor(TFT_WHITE, TFT_BLACK);
+        if (!rotorPassSent && trkSat >= 0 && trkPassOk) drawHint("T=invia passaggio  P=stop/park  5=sgancia");
+        else if (!rotorPassSent) drawHint("T=scegli passaggio  P=stop/park  5=sgancia");
+        else drawHint("P=stop/park  5=sgancia  ESC indietro");
     }
 #else
     SCR.setTextSize(2);
@@ -12531,6 +12795,13 @@ void drawTrackRotExt() {
         extLcd.setTextSize(2);
         extLcd.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
         extLcd.drawCentreString("Centro base: " + String((int)roundf(rotorCalibCenterAz)) + " gradi", 160, 160);
+        extLcd.drawCentreString("Trim EL: " + String(rotorElTrimDeciDeg / 10.0f, 1) + " gradi", 160, 185);
+        extLcd.setTextColor(rotorAzReverse ? TFT_ORANGE : TFT_LIGHTGREY, TFT_BLACK);
+        extLcd.drawCentreString(String("AZ invertito: ") + (rotorAzReverse ? "SI" : "no"), 160, 210);
+        if (rotorPassSent) {
+            extLcd.setTextColor(TFT_GREEN, TFT_BLACK);
+            extLcd.drawCentreString("Passaggio autonomo caricato", 160, 235);
+        }
     }
 #else
     extLcd.setTextSize(3);
@@ -12563,6 +12834,11 @@ void handleTrackRotInput() {
             rotorCalibrated = true;
             loopCfgDirty = true;
             rotorUiState = ROTOR_UI_READY;
+            // calibrazione confermata: invia subito il passaggio, senza dover premere T a mano
+            if (trkPassOk) {
+                if (rotorSendPass()) radioSetMsg("Passaggio inviato al rotore (autonomo)", TFT_GREEN);
+                else radioSetMsg("Rotore: invio al passaggio non riuscito", TFT_RED);
+            }
             currentAppState = rotorPendingAfterCalib;
             needsRedraw = true;
         }
@@ -12570,6 +12846,31 @@ void handleTrackRotInput() {
     }
     if (escPressed()) { currentAppState = APP_SAT_MENU; needsRedraw = true; return; }
     if (kb.isKeyPressed('5')) { rotorUnpair(); needsRedraw = true; }
+    // trim fisso dello zero elevazione (corno del servo), regolabile a vista senza rifare la calibrazione az:
+    // persiste subito (non serve un passaggio attivo per vederne l'effetto sul prossimo GOTO)
+    if (kb.isKeyPressed(',')) { rotorElTrimDeciDeg -= 10; loopCfgDirty = true; needsRedraw = true; }
+    else if (kb.isKeyPressed('/')) { rotorElTrimDeciDeg += 10; loopCfgDirty = true; needsRedraw = true; }
+    // inversione senso di rotazione azimut (corno del servo montato al contrario)
+    if (kb.isKeyPressed('r')) { rotorAzReverse = !rotorAzReverse; loopCfgDirty = true; needsRedraw = true; }
+    // invia l'intero passaggio selezionato al rotore: da quel momento lo segue da solo.
+    // Se non c'e' ancora un satellite/passaggio scelto (es. si e' entrati qui dritti da
+    // SAT MENU, senza passare dall'elenco), T porta alla lista dei prossimi passaggi
+    // invece di non far nulla: li si scegli il satellite e si torna qui pronti per T.
+    if (kb.isKeyPressed('t') && !rotorPassSent) {
+        if (trkSat >= 0 && trkPassOk) {
+            if (rotorSendPass()) radioSetMsg("Passaggio inviato al rotore (autonomo)", TFT_GREEN);
+            else radioSetMsg(!rotorCalibrated ? "Rotore non calibrato per questo passaggio" : "Passaggio troppo breve/invalido", TFT_RED);
+            needsRedraw = true;
+        } else {
+            currentAppState = APP_PASSES;
+            needsRedraw = true;
+        }
+    }
+    // STOP/PARK: cancella un eventuale passaggio in corso sul rotore e lo centra
+    if (kb.isKeyPressed('p')) {
+        rotorSendStopPark();
+        needsRedraw = true;
+    }
 #else
     if (escPressed()) { currentAppState = APP_SAT_MENU; needsRedraw = true; return; }
 #endif
