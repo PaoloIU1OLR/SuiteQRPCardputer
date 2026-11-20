@@ -140,8 +140,22 @@ All'inizio di `OLR_Suite/OLR_Suite_v2.8.ino` si sceglie la build decommentando *
 ### firmware_loop e firmware_rotore (ESP32 periferiche)
 
 - Arduino IDE, scheda **ESP32 Dev Module** (pacchetto espressif/arduino-esp32)
-- `firmware_rotore` richiede la libreria **ESP32Servo** (Kevin Harrington / madhephaestus, Library Manager)
+- `firmware_rotore` e `firmware_rotore_http` richiedono la libreria **ESP32Servo** (Kevin Harrington / madhephaestus, Library Manager)
 - Entrambi fanno da Access Point con pagina web di controllo manuale (puntamento/test), oltre a ricevere i comandi ESP-NOW dal Cardputer; i due pairing (Loop e Rotore) sono indipendenti tra loro
+
+### firmware_rotore_http — app web satellitare dal cellulare
+
+Stesso firmware di `firmware_rotore`, con in più un endpoint HTTP `/api/passload` che accetta un passaggio satellitare completo (orario e punti az/el) in un solo invio, e lo esegue da solo seguendo il proprio orologio — senza bisogno di comandi continui dal "cervello" che lo genera. Il rotore resta comunque "muto": chi genera il passaggio (Cardputer via ESP-NOW, o il cellulare via questo endpoint) deve avergli già applicato calibrazione, centro dell'arco ed eventuale inversione.
+
+La pagina `/app` (servita direttamente dal rotore, raggiungibile da telefono collegandosi al suo WiFi, nessuna app da installare) usa questo endpoint per offrire dal cellulare lo stesso flusso del Cardputer:
+
+1. **TLE** — scarica i satelliti da CelesTrak (se c'è internet) oppure carica un file `tle.txt` salvato in locale; li mette in cache nel browser per l'uso successivo offline
+2. **Osservatore** — locatore Maidenhead per la propria posizione
+3. **Passaggio** — scelta satellite, calcolo del prossimo passaggio (SGP4 via libreria `satellite.js`) con conto alla rovescia all'AOS, oppure un bottone **DEMO** che genera un passaggio fittizio (arco 180°, come il DEMO del Cardputer) per testare il rotore senza aspettare un satellite vero
+4. **Allineamento** — stesso meccanismo del Cardputer: il rotore va al centro dell'arco calcolato, l'operatore ruota fisicamente il treppiede e conferma, solo dopo si abilita l'invio
+5. **Invio al rotore** — manda il passaggio completo a `/api/passload`; da quel momento il rotore lo segue da solo
+
+Endpoint HTTP aggiunti rispetto a `firmware_rotore`: `GET /app` (pagina), `POST /api/passload` (carica il passaggio). Gli altri endpoint (`/api/goto`, `/api/park`, `/api/status`, `/api/setelmax`, `/api/resetelmax`) sono gli stessi già presenti in `firmware_rotore`.
 
 ## Firmware precompilati
 
