@@ -2,7 +2,7 @@
 
 Firmware per **M5Stack Cardputer / Cardputer ADV** (ESP32) per attività radioamatoriali in portatile: log QSO, allenamento CW, controllo di una loop magnetica motorizzata, assistenza al QSO in CW e inseguimento satelliti con l'Icom IC-705, più le due ESP32 periferiche (Loop e rotore az/el) comandate via ESP-NOW.
 
-Autore: **IU1OLR**
+Autore: **IU1OLR** — canale YouTube: [youtube.com/@iu1olr](https://www.youtube.com/@iu1olr)
 
 ## Struttura del repository
 
