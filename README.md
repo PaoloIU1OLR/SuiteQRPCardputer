@@ -11,6 +11,7 @@ Autore: **IU1OLR**
 | [`OLR_Suite/`](OLR_Suite/) | Firmware principale per il Cardputer ADV (Log, CW Trainer, CW Assist, Satelliti/IC-705, Loop) |
 | [`firmware_loop/`](firmware_loop/) | Firmware ESP32 ricevitore per la Loop Magnetica — `OLR_LoopRX_v2.0` (ESP-NOW + AP/pagina web) |
 | [`firmware_rotore/`](firmware_rotore/) | Firmware ESP32 ricevitore per il rotore az/el satellitare (ESP-NOW + AP/pagina web) |
+| [`firmware_rotore_http/`](firmware_rotore_http/) | Variante del firmware del rotore con endpoint HTTP `/api/passload` (`ESPNOW_Rotore_HTTP.ino`) più `olr_rotor_app.html`: app web (TLE, calcolo passaggio, DEMO, allineamento) servita dal rotore stesso su `/app`, come "cervello" alternativo al Cardputer da cellulare |
 | [`rotore_3d/`](rotore_3d/) | Disegni 3D (OpenSCAD .scad + progetto slicer .3mf) della tasca/staffa per i servo del rotore |
 
 ## Moduli (Cardputer ADV)
