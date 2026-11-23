@@ -35,6 +35,7 @@ Il firmware supporta anche IC-705, Xiegu G90/X6100, QRP Labs QMX e (tr)uSDX nell
 - **Archivio**: fino a 100 QSO in RAM (buffer a scorrimento, scarta il più vecchio se pieno); esportazione su SD in **ADIF** più un CSV di appoggio; comando **Annulla/Correggi ultimo QSO** che riusa data/ora originali invece dell'ora corrente.
 - **Modalità Contest**: riga dedicata "Contest: SI/NO"; se attiva si sceglie il tipo di scambio ricevuto (Progressivo, Provincia, Zona CQ, Regione) come 5° campo. Il progressivo inviato si autoincrementa a ogni QSO e il contatore è **condiviso con CW Assist** (un solo numero di serie per entrambi).
 - **Comandi pensati per i pile-up**: tasti freccia (su/giù muovono, sinistra/destra cambiano valore) senza bisogno del tasto Fn; frequenza digitata come sole cifre ("07150" → 7.150 MHz); standby schermo dopo inattività, riattivazione con un tasto qualsiasi.
+- **Frequenza dalla radio collegata**: se IC-705 o QMX sono connessi e pronti, il campo frequenza del QSO segue automaticamente il VFO della radio (etichetta "(radio)", non editabile) invece di essere digitato a mano; senza radio collegata resta come prima.
 
 ### CW Trainer — Ricezione
 
@@ -125,6 +126,7 @@ Il firmware supporta anche IC-705, Xiegu G90/X6100, QRP Labs QMX e (tr)uSDX nell
 - Arduino IDE 2.3.10
 - Scheda **M5Cardputer** (pacchetto M5Stack)
 - Schema di partizione **Huge APP (3 MB)**
+- Librerie **M5GFX** e **M5Unified** ≥ 0.3.0: su Cardputer/ADV questa versione sposta di 1 la numerazione assoluta delle rotazioni (`getRotation()` parte da 0 invece che da 1); lo sketch usa già `setRotation(0)` per restare nell'orientamento di sempre.
 
 All'inizio di `OLR_Suite/OLR_Suite_v2.8.ino` si sceglie la build decommentando **una sola** delle macro:
 

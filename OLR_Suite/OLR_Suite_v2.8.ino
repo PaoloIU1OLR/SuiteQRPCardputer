@@ -1926,7 +1926,7 @@ void setup() {
     auto cfg = M5.config();
     M5Cardputer.begin(cfg, true);
 
-    M5.Display.setRotation(1);
+    M5.Display.setRotation(0);   // M5GFX/M5Unified 0.3.0: su Cardputer/ADV la rotazione assoluta si e' spostata di 1 (era setRotation(1))
     SCR.setTextSize(1);
     SCR.setTextColor(TFT_WHITE, TFT_BLACK);
 
@@ -2114,6 +2114,14 @@ void loop() {
         handleLogConfigInput();
         break;
     case APP_LOG_ENTRY:
+        if (!logEditing && logFreqFromRadio()) {        // segue il VFO della radio, non in correzione di un QSO passato
+            uint32_t hz = logRadioFreqHz();
+            if (hz > 0) {
+                char nf[12];
+                snprintf(nf, sizeof(nf), "%05lu", (unsigned long)((hz + 500) / 1000));
+                if (strcmp(nf, logFreq) != 0) { strncpy(logFreq, nf, sizeof(logFreq) - 1); needsRedraw = true; }
+            }
+        }
         if (needsRedraw) { drawLogScreen(); needsRedraw = false; }
         if (millis() - lastHeaderMillis > 1000) { lastHeaderMillis = millis(); drawLogHeader(); }
         handleLogInput();
@@ -6780,6 +6788,17 @@ static bool radioTuneAvailable() {
     return icom705::ready() && radioLastReply != 0 && (millis() - radioLastReply) < 4000;
 }
 
+// Frequenza del QSO nel Log: se una radio e' collegata e pronta, il campo segue il VFO
+// della radio invece di essere digitato a mano. Senza radio collegata, resta manuale
+// come prima. Disponibile anche nelle build senza FEAT_RADIO (ritorna sempre "niente radio").
+#if FEAT_RADIO
+static bool logFreqFromRadio() { return radioTuneAvailable(); }
+static uint32_t logRadioFreqHz() { return (radioType == RT_QMX) ? qmx::g_freq : (uint32_t)radioFreq; }
+#else
+static bool logFreqFromRadio() { return false; }
+static uint32_t logRadioFreqHz() { return 0; }
+#endif
+
 // Modi: codici CI-V (IC-705 nativo), convertiti al Kenwood se radio = QMX
 static uint8_t civModeFromCat(const char* mode) {
     if (!strcmp(mode, "CW")) return 0x03;
@@ -9432,7 +9451,8 @@ void drawLogScreen() {
     {
         char fm[16];
         formatFreq(fm, sizeof(fm));
-        snprintf(buf, sizeof(buf), "Freq %s%s = %s MHz", logFreq, logInputPos == 3 ? "_" : "", fm);
+        bool fRadio = logFreqFromRadio();
+        snprintf(buf, sizeof(buf), "Freq %s%s = %s MHz%s", logFreq, (logInputPos == 3 && !fRadio) ? "_" : "", fm, fRadio ? " (radio)" : "");
         SCR.setTextColor(logInputPos == 3 ? TFT_GREEN : TFT_WHITE, TFT_BLACK);
         printFit(10, 58, 1.5f, 226, buf);
     }
@@ -9527,7 +9547,7 @@ void handleLogInput() {
         logInputPos = (logInputPos + 1) % total;
         needsRedraw = true;
     } else if (kb.isKeyPressed(KEY_BACKSPACE)) {
-        if (logInputPos < 4 && backspaceChar(fields[logInputPos])) needsRedraw = true;
+        if (logInputPos < 4 && !(logInputPos == 3 && logFreqFromRadio()) && backspaceChar(fields[logInputPos])) needsRedraw = true;
         else if (logContest && logInputPos == 5 && backspaceChar(logExchR)) needsRedraw = true;
     } else if (kb.isKeyPressed(KEY_ENTER)) {
         if (logInputPos < savePos) {
@@ -9588,7 +9608,7 @@ void handleLogInput() {
             } else if (logInputPos == 1 || logInputPos == 2) {
                 if (isdigit(c)) { if (appendChar(fields[logInputPos], maxLens[logInputPos], c)) needsRedraw = true; }
             } else {
-                if (isdigit(c)) { if (appendChar(logFreq, 6, c)) needsRedraw = true; }
+                if (!logFreqFromRadio() && isdigit(c)) { if (appendChar(logFreq, 6, c)) needsRedraw = true; }
             }
         }
     }
