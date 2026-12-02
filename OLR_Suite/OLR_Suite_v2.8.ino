@@ -326,6 +326,58 @@ void extApply() {
     uiForce = true;
 }
 
+// Il display esterno puo' essere "specchio" (copia del piccolo centrata)
+// oppure "nativo" (una funzione draw*Ext() disegna direttamente su extLcd
+// a 320x240). extNative, impostato dalla schermata attiva, decide se
+// uiPresentTick ricopia il canvas anche sull'esterno.
+bool extNative = false;
+void extBeginMirror() { if (extNative) { extNative = false; if (extUp) extFrame(); uiForce = true; } }
+void extBeginNative() { if (!extNative) { extNative = true; if (extUp) extLcd.fillScreen(TFT_BLACK); uiForce = true; } }
+
+void uiPresentTick() {
+    if (scrp == &M5.Display || uiBlank) return;
+    unsigned long now = millis();
+    if (!uiForce && now - uiLastPresent < 30) return;
+    uiLastPresent = now;
+    if (scrCan.getColorDepth() == 8) {               // tela a 8 bit (solo CW Assist, solo schermo interno)
+        const uint8_t* b8 = (const uint8_t*)scrCan.getBuffer();
+        if (!b8) return;
+        const int BH8 = 15;
+        for (int b = 0; b < 9; b++) {
+            const uint32_t* w = (const uint32_t*)(b8 + b * BH8 * 240);
+            uint32_t h = 2166136261u;
+            for (int i = 0; i < BH8 * 240 / 4; i++) h = (h ^ w[i]) * 16777619u;
+            if (!uiForce && h == uiBandHash[b]) continue;
+            uiBandHash[b] = h;
+            M5.Display.pushImage(0, b * BH8, 240, BH8, (const lgfx::rgb332_t*)(b8 + b * BH8 * 240));
+            if (extUp && extEnabled && !extNative) extLcd.pushImage(EXT_OX, EXT_OY + b * BH8, 240, BH8, (const lgfx::rgb332_t*)(b8 + b * BH8 * 240));
+        }
+        uiForce = false;
+        return;
+    }
+    const uint16_t* buf = (const uint16_t*)scrCan.getBuffer();
+    if (!buf) return;
+    const int BH = 15;
+    for (int b = 0; b < 9; b++) {
+        const uint32_t* w = (const uint32_t*)(buf + b * BH * 240);
+        uint32_t h = 2166136261u;
+        for (int i = 0; i < BH * 240 / 2; i++) h = (h ^ w[i]) * 16777619u;
+        if (!uiForce && h == uiBandHash[b]) continue;
+        uiBandHash[b] = h;
+        const lgfx::swap565_t* src = (const lgfx::swap565_t*)(buf + b * BH * 240);
+        M5.Display.pushImage(0, b * BH, 240, BH, src);
+        if (extUp && extEnabled && !extNative) extLcd.pushImage(EXT_OX, EXT_OY + b * BH, 240, BH, src);
+    }
+    uiForce = false;
+}
+
+
+
+AppState currentAppState = SPLASH;
+
+bool needsRedraw = true;
+bool sdOk = false;
+
 // =====================================================================
 //  TEST LIVE DISPLAY ESTERNO (schermata di servizio, non persistente)
 //  Raggiungibile da Settaggi > "Modello display est." premendo INVIO.
@@ -334,6 +386,8 @@ void extApply() {
 //  a ogni tentativo: si cambia un parametro, si vede subito l'effetto sul
 //  display esterno, e una volta trovata la combinazione giusta la si
 //  comunica per fissarla nel codice (applyModel/rotationForModel).
+//  (Messa qui, dopo currentAppState/needsRedraw, perche' li usa: prima
+//  nel file dava "was not declared in this scope".)
 // =====================================================================
 bool etInvert = false;      // valore di partenza: ultimo tentativo fatto per Area512
 bool etRgb = true;
@@ -392,58 +446,6 @@ static void etInput() {
     else if (kb.isKeyPressed('=')) { etRot = (etRot + 1) % 8; changed = true; }
     if (changed) needsRedraw = true;
 }
-
-// Il display esterno puo' essere "specchio" (copia del piccolo centrata)
-// oppure "nativo" (una funzione draw*Ext() disegna direttamente su extLcd
-// a 320x240). extNative, impostato dalla schermata attiva, decide se
-// uiPresentTick ricopia il canvas anche sull'esterno.
-bool extNative = false;
-void extBeginMirror() { if (extNative) { extNative = false; if (extUp) extFrame(); uiForce = true; } }
-void extBeginNative() { if (!extNative) { extNative = true; if (extUp) extLcd.fillScreen(TFT_BLACK); uiForce = true; } }
-
-void uiPresentTick() {
-    if (scrp == &M5.Display || uiBlank) return;
-    unsigned long now = millis();
-    if (!uiForce && now - uiLastPresent < 30) return;
-    uiLastPresent = now;
-    if (scrCan.getColorDepth() == 8) {               // tela a 8 bit (solo CW Assist, solo schermo interno)
-        const uint8_t* b8 = (const uint8_t*)scrCan.getBuffer();
-        if (!b8) return;
-        const int BH8 = 15;
-        for (int b = 0; b < 9; b++) {
-            const uint32_t* w = (const uint32_t*)(b8 + b * BH8 * 240);
-            uint32_t h = 2166136261u;
-            for (int i = 0; i < BH8 * 240 / 4; i++) h = (h ^ w[i]) * 16777619u;
-            if (!uiForce && h == uiBandHash[b]) continue;
-            uiBandHash[b] = h;
-            M5.Display.pushImage(0, b * BH8, 240, BH8, (const lgfx::rgb332_t*)(b8 + b * BH8 * 240));
-            if (extUp && extEnabled && !extNative) extLcd.pushImage(EXT_OX, EXT_OY + b * BH8, 240, BH8, (const lgfx::rgb332_t*)(b8 + b * BH8 * 240));
-        }
-        uiForce = false;
-        return;
-    }
-    const uint16_t* buf = (const uint16_t*)scrCan.getBuffer();
-    if (!buf) return;
-    const int BH = 15;
-    for (int b = 0; b < 9; b++) {
-        const uint32_t* w = (const uint32_t*)(buf + b * BH * 240);
-        uint32_t h = 2166136261u;
-        for (int i = 0; i < BH * 240 / 2; i++) h = (h ^ w[i]) * 16777619u;
-        if (!uiForce && h == uiBandHash[b]) continue;
-        uiBandHash[b] = h;
-        const lgfx::swap565_t* src = (const lgfx::swap565_t*)(buf + b * BH * 240);
-        M5.Display.pushImage(0, b * BH, 240, BH, src);
-        if (extUp && extEnabled && !extNative) extLcd.pushImage(EXT_OX, EXT_OY + b * BH, 240, BH, src);
-    }
-    uiForce = false;
-}
-
-
-
-AppState currentAppState = SPLASH;
-
-bool needsRedraw = true;
-bool sdOk = false;
 
 // Standby schermo (risparmio batteria)
 int sleepSecs = 60;                    // 0 = mai
