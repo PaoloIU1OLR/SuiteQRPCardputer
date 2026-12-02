@@ -130,13 +130,40 @@ public:
           _panel.config(p); }
         setPanel(&_panel);
     }
+    // Applica i parametri del pannello in funzione del modello scelto nei Settaggi
+    // (extModel). Il modello 0 e' quello originale, gia' testato e funzionante:
+    // i suoi valori restano identici a prima, cosi' chi non tocca l'impostazione
+    // non nota alcuna differenza. Il modello 1 (Area512) va tarato sul campo:
+    // i valori qui sotto sono solo un punto di partenza, da correggere provando
+    // sul display reale (vedi commento su extModelRotation()).
+    void applyModel(int model) {
+        auto p = _panel.config();
+        if (model == 1) {              // Area512: ipotesi di partenza, da verificare
+            p.invert = true;
+            p.rgb_order = true;
+        } else {                       // modello 0: display attuale, invariato
+            p.invert = false;
+            p.rgb_order = false;
+        }
+        _panel.config(p);
+    }
 };
+
+// Rotazione da usare per il modello scelto. Il valore 7 e' quello gia' in uso e
+// funzionante per il display originale (modello 0). Per l'Area512 (modello 1):
+// confermato dall'utente che con la prima ipotesi (5) l'immagine era ruotata di
+// 90 gradi in senso orario rispetto al corretto; in LovyanGFX aumentare di 1
+// l'indice di rotazione (tenendo lo stesso bit di specchiatura) ruota il
+// contenuto di 90 gradi, quindi si passa a 6. Se dovesse risultare ruotata
+// nel verso opposto (90 gradi antiorario, cioe' troppo), il valore giusto e' 4.
+static int extModelRotation(int model) { return model == 1 ? 6 : 7; }
 
 ExtTFT extLcd;
 M5Canvas scrCan(&M5.Display);
 LovyanGFX* scrp = &M5.Display;
 #define SCR (*scrp)
 bool extEnabled = true;              // impostazione "Display esterno" (EXTDISP nel config)
+int extModel = 0;                    // modello del display esterno: 0 = attuale (funzionante), 1 = Area512 (EXTMODEL nel config)
 bool extUp = false;                  // driver inizializzato
 bool uiBlank = false;                // schermo in standby
 bool uiForce = true;                 // ridisegna tutto al prossimo giro
@@ -253,9 +280,10 @@ void extApply() {
         // all'avvio e quando l'utente tocca a mano "Display esterno" nei Settaggi, quindi non
         // costa nulla; serve pero' per il caso in cui il display venga collegato DOPO l'avvio
         // (con extUp gia' true, un init() saltato lascerebbe lo schermo spento/non pilotato).
+        extLcd.applyModel(extModel);
         extLcd.init();
         extUp = true;
-        extLcd.setRotation(7);
+        extLcd.setRotation(extModelRotation(extModel));
         extFrame();
         if (scrCan.getBuffer() == nullptr) {
             scrCan.setColorDepth(16);
@@ -1914,6 +1942,7 @@ static void buildMenus() {
     setMap[n++] = 21;                                 // GPS pin RX
     setMap[n++] = 22;                                 // GPS baud
     setMap[n++] = 18;                                 // display esterno
+    setMap[n++] = 23;                                 // modello display esterno
     // Suite v1.0: stile launcher scelto dal #define LAUNCHER_* in testa al file
     SETTINGS_ITEMS = n;
 }
@@ -2403,6 +2432,7 @@ static void parseConfigLine(const String& k, const String& v) {
     else if (k == "TXDUR") txDurSec = v.toInt();
     else if (k == "TXAUTO") txAutoSpeed = (v.toInt() != 0);
     else if (k == "EXTDISP") extEnabled = (v.toInt() != 0);
+    else if (k == "EXTMODEL") extModel = constrain((int)v.toInt(), 0, 1);
     else if (k == "AUTO") autoSpeed = (v.toInt() != 0);
     else if (k == "AUTOENTER") autoEnter = (v.toInt() != 0);
     else if (k == "KMODE") keyMode = v.toInt();
@@ -2468,7 +2498,7 @@ static void parseConfigLine(const String& k, const String& v) {
 static bool isOwnedKey(const String& k) {
     static const char* const keys[] = {"CALL", "POTA", "CONTEST", "CTYPE", "CONTESTSER", "MIN", "MAX", "CWPM", "EWPM", "TONE", "VOL", "DELAY", "DUR", "AUTO",
         "AUTOENTER", "VVV", "KMODE", "KOCH", "SPOTAUTO", "KSWAP", "KDIT", "KDAH", "SLEEP", "BRIGHT", "UTCOFF", "CLHOST",
-        "CLPORT", "CLSIZE", "AUTOSYNC", "CUSTOMON", "CUSTOM", "TXWPM", "LOOPMAC", "TXTONE", "TXVOL", "TXDUR", "TXAUTO", "EXTDISP",
+        "CLPORT", "CLSIZE", "AUTOSYNC", "CUSTOMON", "CUSTOM", "TXWPM", "LOOPMAC", "TXTONE", "TXVOL", "TXDUR", "TXAUTO", "EXTDISP", "EXTMODEL",
         "ROTORMAC", "ROTORTRIM", "ROTORELTRIM", "ROTORAZREV",
         };
     for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) if (k == keys[i]) return true;
@@ -2601,6 +2631,7 @@ void saveConfigToSD() {
     f.printf("TXDUR=%d\n", txDurSec);
     f.printf("TXAUTO=%d\n", txAutoSpeed ? 1 : 0);
     f.printf("EXTDISP=%d\n", extEnabled ? 1 : 0);
+    f.printf("EXTMODEL=%d\n", extModel);
     // NEONLAUNCH rimosso
     f.printf("AUTO=%d\n", autoSpeed ? 1 : 0);
     f.printf("AUTOENTER=%d\n", autoEnter ? 1 : 0);
@@ -3084,6 +3115,7 @@ void drawGlobalSettings() {
         case 17: strcpy(name, "TLE all'avvio"); strcpy(val, bootUpdate ? "SI" : "NO"); break;
 #endif
         case 18: strcpy(name, "Display esterno"); strcpy(val, extEnabled ? "SI" : "NO"); break;
+        case 23: strcpy(name, "Modello display est."); strcpy(val, extModel == 0 ? "Standard" : "Area512"); break;
 #if FEAT_SAT
         case 19: strcpy(name, "Allarme AOS"); strcpy(val, aosAlarmOn ? "SI" : "NO"); break;
 #endif
@@ -3147,6 +3179,7 @@ void drawGlobalSettings() {
     else if (sid == 10) drawHint("INVIO = informazioni e guida tasti");
     else if (sid == 11 || sid == 12) drawHint("INVIO = modifica");
     else if (sid == 16) drawHint("INVIO = scarica i TLE (WiFi)");
+    else if (sid == 23) drawHint(K_LF K_RT " Standard/Area512  ESC");
     else drawHint(K_UP K_DN " voce  " K_LF K_RT " valore  ESC");
 }
 
@@ -3189,6 +3222,7 @@ void handleGlobalSettingsInput() {
             }
             break;
         case 18: if (first) { extEnabled = !extEnabled; extApply(); saveConfigToSD(); needsRedraw = true; } break;
+        case 23: if (first) { extModel = extModel ? 0 : 1; if (extEnabled) extApply(); saveConfigToSD(); needsRedraw = true; } break;
 #if FEAT_SAT
         case 19: if (first) { aosAlarmOn = !aosAlarmOn; saveConfigToSD(); needsRedraw = true; } break;
 #endif
@@ -11797,6 +11831,7 @@ void drawGlobalSettingsExt() {
         case 17: strcpy(name, "TLE all'avvio"); strcpy(val, bootUpdate ? "SI" : "NO"); break;
 #endif
         case 18: strcpy(name, "Display esterno"); strcpy(val, extEnabled ? "SI" : "NO"); break;
+        case 23: strcpy(name, "Modello display est."); strcpy(val, extModel == 0 ? "Standard" : "Area512"); break;
 #if FEAT_SAT
         case 19: strcpy(name, "Allarme AOS"); strcpy(val, aosAlarmOn ? "SI" : "NO"); break;
 #endif

@@ -109,13 +109,14 @@ Il firmware supporta anche IC-705, Xiegu G90/X6100, QRP Labs QMX e (tr)uSDX nell
 ### Display esterno (mirror 320×240)
 
 - Driver dedicato per pannello ILI9341 320×240 via SPI che duplica/estende le schermate principali (Log, CW Trainer, Satelliti/Tracking, Cluster, Loop) con layout nativi a tutto schermo pensati per la leggibilità su schermo più grande, non un semplice mirror in scala.
+- Supporta anche il modulo ILI9341 320×240 venduto come "Area512": nei Settaggi, "Modello display est." permette di scegliere tra lo schermo originale (**Standard**) e questo (**Area512**), che ha ordine colore (RGB/BGR) e orientamento diversi. La scelta resta salvata sulla SD e non influisce sulla configurazione dello schermo Standard già testata e funzionante.
 
 ## Hardware
 
 - M5Stack Cardputer ADV (ESP32-S3FN8, nessuna PSRAM, 512 KB SRAM)
 - Scheda SD (consigliata FAT32, 32 GB)
 - Modulo GPS M5Stack Unit GPS v1.1 su porta Grove (opzionale, per data/ora/locatore)
-- Display esterno 2.8" ILI9341 320x240 SPI (opzionale, mirror esteso)
+- Display esterno 2.8" ILI9341 320x240 SPI (opzionale, mirror esteso) — supportati sia il modello originale sia il modulo "Area512", selezionabili nei Settaggi
 - **Loop Magnetica**: ESP32-WROOM-32 (HEEMOL, USB-C 38 pin) + driver ULN2003 + motore passo-passo 28BYJ-48 (5V)
 - **Rotore az/el**: ESP32-WROOM-32 (stessa famiglia) + 2× servo digitali DS3230 Pro 270°, direct drive, alimentazione dedicata 5–6.8V
 
