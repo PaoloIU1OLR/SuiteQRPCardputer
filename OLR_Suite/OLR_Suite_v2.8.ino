@@ -138,8 +138,11 @@ public:
     // sul display reale (vedi commento su rotationForModel()).
     void applyModel(int model) {
         auto p = _panel.config();
-        if (model == 1) {              // Area512: ipotesi di partenza, da verificare
-            p.invert = true;
+        if (model == 1) {              // Area512: rgb_order confermato dall'utente
+                                        // (risolveva il rosso/blu scambiato); invert
+                                        // confermato SBAGLIATO (sfondo bianco invece
+                                        // che nero con invert=true: va lasciato false)
+            p.invert = false;
             p.rgb_order = true;
         } else {                       // modello 0: display attuale, invariato
             p.invert = false;
@@ -149,16 +152,16 @@ public:
     }
     // Rotazione da usare per il modello scelto. Il valore 7 e' quello gia' in uso e
     // funzionante per il display originale (modello 0). Per l'Area512 (modello 1):
-    // confermato dall'utente che con la prima ipotesi (5) l'immagine era ruotata di
-    // 90 gradi in senso orario rispetto al corretto; in LovyanGFX aumentare di 1
-    // l'indice di rotazione (tenendo lo stesso bit di specchiatura) ruota il
-    // contenuto di 90 gradi, quindi si passa a 6. Se dovesse risultare ruotata
-    // nel verso opposto (90 gradi antiorario, cioe' troppo), il valore giusto e' 4.
+    // con 6 l'utente ha visto l'immagine orizzontale ma capovolta (sottosopra),
+    // cioe' corretta tranne che per una rotazione di 180 gradi: 6 = mirror(4) +
+    // base 2; aggiungendo 180 gradi (+2 alla base, mod 4) si ottiene base 0,
+    // quindi 4 = mirror(4) + base 0. Se con 4 risultasse specchiata invece che
+    // dritta, il prossimo valore da provare e' 0 (stessa base, senza mirror).
     // (Definita qui come metodo, non come funzione libera: una nuova funzione
     // libera in questo punto del file anticipa il punto in cui Arduino genera i
     // prototipi automatici, prima che tipi come RleImg/Spot/Pass/Xpdr/gps::Fix
     // siano definiti piu' sotto, e manda in errore la compilazione.)
-    static int rotationForModel(int model) { return model == 1 ? 6 : 7; }
+    static int rotationForModel(int model) { return model == 1 ? 4 : 7; }
 };
 
 ExtTFT extLcd;
