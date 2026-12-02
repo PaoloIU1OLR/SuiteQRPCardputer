@@ -150,6 +150,15 @@ public:
         }
         _panel.config(p);
     }
+    // Come applyModel(), ma con i due parametri passati a mano: usata dalla
+    // schermata di test APP_EXTTEST per provare live tutte le combinazioni
+    // senza dover ricompilare e reinstallare il firmware ogni volta.
+    void applyRaw(bool inv, bool rgb) {
+        auto p = _panel.config();
+        p.invert = inv;
+        p.rgb_order = rgb;
+        _panel.config(p);
+    }
     // Rotazione da usare per il modello scelto. Il valore 7 e' quello gia' in uso e
     // funzionante per il display originale (modello 0). Per l'Area512 (modello 1):
     // con 6 l'utente ha visto l'immagine orizzontale ma capovolta (sottosopra),
@@ -247,7 +256,7 @@ enum AppState {
     APP_LOG_CONFIG, APP_LOG_ENTRY, APP_LOG_STATS,
     APP_CW_SEL, APP_CW_SPLASH, APP_TX_MENU, APP_CW_TX, APP_CW_MENU, APP_CW_SETTINGS, APP_CW_CHAR_SELECT, APP_CW_CUSTOM_INPUT, APP_CW_TRAINING, APP_CW_REPORT,
     APP_LOOP_MENU, APP_LOOP_MEMORIES, APP_LOOP_LIMITS, APP_LOOP_CALIB,
-    APP_SETTINGS, APP_WIFI_EDIT,
+    APP_SETTINGS, APP_WIFI_EDIT, APP_EXTTEST,
     APP_CLUSTER_MENU, APP_CLUSTER, APP_CLUSTER_EDIT, APP_PROPAGATION, APP_WIFI_SCAN, APP_WIFI_LIST,
     APP_POTA, APP_INFO,
     APP_SAT_MENU, APP_PASSES, APP_SATLIST, APP_TRACK, APP_TRACK_ROT, APP_LOC_EDIT, APP_TIME_EDIT, APP_RADIO, APP_RADIO_EDIT,
@@ -315,6 +324,73 @@ void extApply() {
         if (extUp) extLcd.fillScreen(TFT_BLACK);
     }
     uiForce = true;
+}
+
+// =====================================================================
+//  TEST LIVE DISPLAY ESTERNO (schermata di servizio, non persistente)
+//  Raggiungibile da Settaggi > "Modello display est." premendo INVIO.
+//  Permette di provare invert/ordine colore/rotazione direttamente sul
+//  pannello collegato, senza dover ricompilare e reinstallare il firmware
+//  a ogni tentativo: si cambia un parametro, si vede subito l'effetto sul
+//  display esterno, e una volta trovata la combinazione giusta la si
+//  comunica per fissarla nel codice (applyModel/rotationForModel).
+// =====================================================================
+bool etInvert = false;      // valore di partenza: ultimo tentativo fatto per Area512
+bool etRgb = true;
+int etRot = 4;
+
+static void etDraw() {
+    extLcd.applyRaw(etInvert, etRgb);
+    extLcd.init();
+    extLcd.setRotation(etRot);
+    extLcd.fillScreen(TFT_BLACK);
+    extLcd.setTextSize(2);
+    extLcd.setTextColor(TFT_GREEN, TFT_BLACK);
+    extLcd.setCursor(10, 10);
+    extLcd.print("AREA512 TEST");
+    extLcd.setTextColor(TFT_WHITE, TFT_BLACK);
+    extLcd.setCursor(10, 40);
+    extLcd.printf("invert=%s  rgb=%s", etInvert ? "ON" : "OFF", etRgb ? "RGB" : "BGR");
+    extLcd.setCursor(10, 60);
+    extLcd.printf("rotazione=%d", etRot);
+    extLcd.fillRect(10, 90, 60, 40, TFT_RED);
+    extLcd.fillRect(80, 90, 60, 40, TFT_GREEN);
+    extLcd.fillRect(150, 90, 60, 40, TFT_BLUE);
+    extLcd.setTextColor(TFT_WHITE, TFT_BLACK);
+    extLcd.setCursor(10, 140);
+    extLcd.print("rosso   verde   blu");
+    SCR.fillScreen(TFT_BLACK);
+    SCR.setTextSize(1);
+    SCR.setTextColor(TFT_WHITE, TFT_BLACK);
+    SCR.setCursor(4, 4);
+    SCR.println("Test display esterno");
+    SCR.printf("tasti ; .  invert   (%s)\n", etInvert ? "ON" : "OFF");
+    SCR.printf("tasti , /  colore   (%s)\n", etRgb ? "RGB" : "BGR");
+    SCR.printf("tasti - =  rotazione (%d)\n", etRot);
+    SCR.println("ESC = esci (non salva)");
+    SCR.println();
+    SCR.println("Guarda il display esterno:");
+    SCR.println("sfondo nero, scritta");
+    SCR.println("verde, tre rettangoli");
+    SCR.println("rosso/verde/blu nel");
+    SCR.println("giusto ordine e dritti.");
+}
+
+// Tasti scelti senza sovrapposizioni con navPrev/navNext/keyRepeatDir:
+// ogni tasto imposta direttamente un valore (non un toggle), cosi' la
+// pressione ripetuta durante l'autorepeat della tastiera resta innocua.
+static void etInput() {
+    auto& kb = M5Cardputer.Keyboard;
+    if (!(kb.isChange() && kb.isPressed())) return;
+    if (escPressed()) { currentAppState = APP_SETTINGS; needsRedraw = true; extApply(); return; }
+    bool changed = false;
+    if (kb.isKeyPressed(';')) { etInvert = true; changed = true; }
+    else if (kb.isKeyPressed('.')) { etInvert = false; changed = true; }
+    if (kb.isKeyPressed(',')) { etRgb = true; changed = true; }
+    else if (kb.isKeyPressed('/')) { etRgb = false; changed = true; }
+    if (kb.isKeyPressed('-')) { etRot = (etRot + 7) % 8; changed = true; }
+    else if (kb.isKeyPressed('=')) { etRot = (etRot + 1) % 8; changed = true; }
+    if (changed) needsRedraw = true;
 }
 
 // Il display esterno puo' essere "specchio" (copia del piccolo centrata)
@@ -2319,6 +2395,10 @@ void loop() {
         }
         handleGlobalSettingsInput();
         break;
+    case APP_EXTTEST:
+        if (needsRedraw) { etDraw(); needsRedraw = false; }
+        etInput();
+        break;
 #if FEAT_NET
     case APP_WIFI_EDIT:
         if (needsRedraw) { drawWifiEdit(); needsRedraw = false; }
@@ -3185,7 +3265,7 @@ void drawGlobalSettings() {
     else if (sid == 10) drawHint("INVIO = informazioni e guida tasti");
     else if (sid == 11 || sid == 12) drawHint("INVIO = modifica");
     else if (sid == 16) drawHint("INVIO = scarica i TLE (WiFi)");
-    else if (sid == 23) drawHint(K_LF K_RT " Standard/Area512  ESC");
+    else if (sid == 23) drawHint(K_LF K_RT " Standard/Area512  INVIO = test live  ESC");
     else drawHint(K_UP K_DN " voce  " K_LF K_RT " valore  ESC");
 }
 
@@ -3307,6 +3387,9 @@ void handleGlobalSettingsInput() {
         case 12: strcpy(locEdit, qthLoc); editError = ""; currentAppState = APP_LOC_EDIT; break;
         case 16: saveConfigToSD(); updateSatData(); break;
 #endif
+        case 23:
+            if (extEnabled) { currentAppState = APP_EXTTEST; }   // prova live su invert/colore/rotazione
+            break;
         default: break;
         }
         needsRedraw = true;
