@@ -169,6 +169,20 @@ public:
         p.offset_y = offY;
         _panel.config(p);
     }
+    // Come applyRawOff(), ma in piu' permette di scambiare le dimensioni
+    // "native" del pannello (240x320 <-> 320x240): serve per i cloni dove
+    // riga/colonna sono scambiate rispetto al chip originale, nel qual caso
+    // nessuna rotazione ne' offset da sola risolve il problema.
+    void applyRawSwap(bool inv, bool rgb, int offX, int offY, bool swapWH) {
+        auto p = _panel.config();
+        p.invert = inv;
+        p.rgb_order = rgb;
+        p.offset_x = offX;
+        p.offset_y = offY;
+        p.memory_width  = p.panel_width  = swapWH ? 320 : 240;
+        p.memory_height = p.panel_height = swapWH ? 240 : 320;
+        _panel.config(p);
+    }
     // Rotazione da usare per il modello scelto. Il valore 7 e' quello gia' in uso e
     // funzionante per il display originale (modello 0). Per l'Area512 (modello 1):
     // con 6 l'utente ha visto l'immagine orizzontale ma capovolta (sottosopra),
@@ -404,9 +418,10 @@ bool etRgb = true;
 int etRot = 4;
 int etOffX = 0;             // spostamento finestra GRAM: serve se il pannello clone
 int etOffY = 0;             // non ha il GRAM allineato al vetro (fascia tagliata su TUTTE le rotazioni)
+bool etSwapWH = false;      // scambia le dimensioni native 240x320 <-> 320x240 (tasto b)
 
 static void etDraw() {
-    extLcd.applyRawOff(etInvert, etRgb, etOffX, etOffY);
+    extLcd.applyRawSwap(etInvert, etRgb, etOffX, etOffY, etSwapWH);
     extLcd.init();
     extLcd.setRotation(etRot);
     int w = extLcd.width(), h = extLcd.height();
@@ -432,7 +447,7 @@ static void etDraw() {
     extLcd.setCursor(16, 58);
     extLcd.printf("rotazione=%d  w=%d h=%d", etRot, w, h);
     extLcd.setCursor(16, 76);
-    extLcd.printf("offX=%d  offY=%d", etOffX, etOffY);
+    extLcd.printf("offX=%d offY=%d nat=%s", etOffX, etOffY, etSwapWH ? "320x240" : "240x320");
     int barW = (w - 20) / 3;
     extLcd.fillRect(10, 100, barW, 36, TFT_RED);
     extLcd.fillRect(10 + barW, 100, barW, 36, TFT_GREEN);
@@ -450,6 +465,7 @@ static void etDraw() {
     SCR.printf("tasti - =  rotazione (%d)\n", etRot);
     SCR.printf("tasti [ ]  offsetX (%d)\n", etOffX);
     SCR.printf("tasti n m  offsetY (%d)\n", etOffY);
+    SCR.printf("tasto  b   dim.native\n  (%s)\n", etSwapWH ? "320x240" : "240x320");
     SCR.printf("w=%d h=%d\n", w, h);
     SCR.println("ESC = esci (non salva)");
     SCR.println();
@@ -483,6 +499,7 @@ static void etInput() {
     else if (kb.isKeyPressed(']')) { etOffX += 4; changed = true; }
     if (kb.isKeyPressed('n')) { etOffY -= 4; changed = true; }
     else if (kb.isKeyPressed('m')) { etOffY += 4; changed = true; }
+    if (kb.isKeyPressed('b')) { etSwapWH = !etSwapWH; etOffX = 0; etOffY = 0; changed = true; }
     if (changed) needsRedraw = true;
 }
 
