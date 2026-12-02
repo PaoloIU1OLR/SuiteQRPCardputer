@@ -159,6 +159,16 @@ public:
         p.rgb_order = rgb;
         _panel.config(p);
     }
+    // Come applyRaw(), ma permette anche di spostare la finestra GRAM
+    // (offset_x/offset_y) per i pannelli clone con mapping non allineato.
+    void applyRawOff(bool inv, bool rgb, int offX, int offY) {
+        auto p = _panel.config();
+        p.invert = inv;
+        p.rgb_order = rgb;
+        p.offset_x = offX;
+        p.offset_y = offY;
+        _panel.config(p);
+    }
     // Rotazione da usare per il modello scelto. Il valore 7 e' quello gia' in uso e
     // funzionante per il display originale (modello 0). Per l'Area512 (modello 1):
     // con 6 l'utente ha visto l'immagine orizzontale ma capovolta (sottosopra),
@@ -392,9 +402,11 @@ bool sdOk = false;
 bool etInvert = false;      // valore di partenza: ultimo tentativo fatto per Area512
 bool etRgb = true;
 int etRot = 4;
+int etOffX = 0;             // spostamento finestra GRAM: serve se il pannello clone
+int etOffY = 0;             // non ha il GRAM allineato al vetro (fascia tagliata su TUTTE le rotazioni)
 
 static void etDraw() {
-    extLcd.applyRaw(etInvert, etRgb);
+    extLcd.applyRawOff(etInvert, etRgb, etOffX, etOffY);
     extLcd.init();
     extLcd.setRotation(etRot);
     int w = extLcd.width(), h = extLcd.height();
@@ -417,12 +429,14 @@ static void etDraw() {
     extLcd.setTextColor(TFT_WHITE, TFT_BLACK);
     extLcd.setCursor(16, 40);
     extLcd.printf("invert=%s  rgb=%s", etInvert ? "ON" : "OFF", etRgb ? "RGB" : "BGR");
-    extLcd.setCursor(16, 60);
+    extLcd.setCursor(16, 58);
     extLcd.printf("rotazione=%d  w=%d h=%d", etRot, w, h);
+    extLcd.setCursor(16, 76);
+    extLcd.printf("offX=%d  offY=%d", etOffX, etOffY);
     int barW = (w - 20) / 3;
-    extLcd.fillRect(10, 90, barW, 40, TFT_RED);
-    extLcd.fillRect(10 + barW, 90, barW, 40, TFT_GREEN);
-    extLcd.fillRect(10 + 2 * barW, 90, barW, 40, TFT_BLUE);
+    extLcd.fillRect(10, 100, barW, 36, TFT_RED);
+    extLcd.fillRect(10 + barW, 100, barW, 36, TFT_GREEN);
+    extLcd.fillRect(10 + 2 * barW, 100, barW, 36, TFT_BLUE);
     extLcd.setTextColor(TFT_WHITE, TFT_BLACK);
     extLcd.setCursor(16, 140);
     extLcd.print("rosso   verde   blu");
@@ -434,6 +448,8 @@ static void etDraw() {
     SCR.printf("tasti ; .  invert   (%s)\n", etInvert ? "ON" : "OFF");
     SCR.printf("tasti , /  colore   (%s)\n", etRgb ? "RGB" : "BGR");
     SCR.printf("tasti - =  rotazione (%d)\n", etRot);
+    SCR.printf("tasti [ ]  offsetX (%d)\n", etOffX);
+    SCR.printf("tasti n m  offsetY (%d)\n", etOffY);
     SCR.printf("w=%d h=%d\n", w, h);
     SCR.println("ESC = esci (non salva)");
     SCR.println();
@@ -443,6 +459,10 @@ static void etDraw() {
     SCR.println("rosso/verde/blu/arancio");
     SCR.println("negli angoli, 3 barre");
     SCR.println("colorate senza spazi.");
+    SCR.println("Se manca una fascia su");
+    SCR.println("un lato con TUTTE le");
+    SCR.println("rotazioni, prova [ ]");
+    SCR.println("(o n/m) per spostarla.");
 }
 
 // Tasti scelti senza sovrapposizioni con navPrev/navNext/keyRepeatDir:
@@ -459,6 +479,10 @@ static void etInput() {
     else if (kb.isKeyPressed('/')) { etRgb = false; changed = true; }
     if (kb.isKeyPressed('-')) { etRot = (etRot + 7) % 8; changed = true; }
     else if (kb.isKeyPressed('=')) { etRot = (etRot + 1) % 8; changed = true; }
+    if (kb.isKeyPressed('[')) { etOffX -= 4; changed = true; }
+    else if (kb.isKeyPressed(']')) { etOffX += 4; changed = true; }
+    if (kb.isKeyPressed('n')) { etOffY -= 4; changed = true; }
+    else if (kb.isKeyPressed('m')) { etOffY += 4; changed = true; }
     if (changed) needsRedraw = true;
 }
 
