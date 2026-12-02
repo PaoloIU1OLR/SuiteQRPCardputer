@@ -141,12 +141,21 @@ public:
         if (model == 1) {              // Area512: rgb_order confermato dall'utente
                                         // (risolveva il rosso/blu scambiato); invert
                                         // confermato SBAGLIATO (sfondo bianco invece
-                                        // che nero con invert=true: va lasciato false)
+                                        // che nero con invert=true: va lasciato false).
+                                        // Dimensioni native scambiate rispetto al
+                                        // display originale: su questo clone riga/
+                                        // colonna sono invertite, confermato con la
+                                        // schermata di test (tasto 'b'), altrimenti
+                                        // nessuna rotazione/offset copre tutto il vetro.
             p.invert = false;
             p.rgb_order = true;
+            p.memory_width  = p.panel_width  = 320;
+            p.memory_height = p.panel_height = 240;
         } else {                       // modello 0: display attuale, invariato
             p.invert = false;
             p.rgb_order = false;
+            p.memory_width  = p.panel_width  = 240;
+            p.memory_height = p.panel_height = 320;
         }
         _panel.config(p);
     }
@@ -185,11 +194,9 @@ public:
     }
     // Rotazione da usare per il modello scelto. Il valore 7 e' quello gia' in uso e
     // funzionante per il display originale (modello 0). Per l'Area512 (modello 1):
-    // con 6 l'utente ha visto l'immagine orizzontale ma capovolta (sottosopra),
-    // cioe' corretta tranne che per una rotazione di 180 gradi: 6 = mirror(4) +
-    // base 2; aggiungendo 180 gradi (+2 alla base, mod 4) si ottiene base 0,
-    // quindi 4 = mirror(4) + base 0. Se con 4 risultasse specchiata invece che
-    // dritta, il prossimo valore da provare e' 0 (stessa base, senza mirror).
+    // rotazione 4, CON le dimensioni native scambiate (vedi applyModel) e nessun
+    // offset: confermato dall'utente con la schermata di test (bordo su tutti e 4
+    // i lati, testo dritto, quadratini colorati negli angoli giusti).
     // (Definita qui come metodo, non come funzione libera: una nuova funzione
     // libera in questo punto del file anticipa il punto in cui Arduino genera i
     // prototipi automatici, prima che tipi come RleImg/Spot/Pass/Xpdr/gps::Fix
