@@ -397,21 +397,34 @@ static void etDraw() {
     extLcd.applyRaw(etInvert, etRgb);
     extLcd.init();
     extLcd.setRotation(etRot);
+    int w = extLcd.width(), h = extLcd.height();
     extLcd.fillScreen(TFT_BLACK);
+    // Bordo giallo esattamente sui bordi che LovyanGFX crede essere lo schermo:
+    // se sul pannello reale non arriva fino a tutti e 4 i lati, il problema e'
+    // panel_width/panel_height (dimensioni dichiarate), non invert/rgb/rotazione.
+    extLcd.drawRect(0, 0, w, h, TFT_YELLOW);
+    extLcd.drawRect(1, 1, w - 2, h - 2, TFT_YELLOW);
+    // Angoli marcati con quadratini colorati diversi, cosi' si vede subito
+    // quale angolo/lato manca o e' tagliato
+    extLcd.fillRect(0, 0, 12, 12, TFT_RED);            // alto-sinistra
+    extLcd.fillRect(w - 12, 0, 12, 12, TFT_GREEN);     // alto-destra
+    extLcd.fillRect(0, h - 12, 12, 12, TFT_BLUE);      // basso-sinistra
+    extLcd.fillRect(w - 12, h - 12, 12, 12, TFT_ORANGE);// basso-destra
     extLcd.setTextSize(2);
     extLcd.setTextColor(TFT_GREEN, TFT_BLACK);
-    extLcd.setCursor(10, 10);
+    extLcd.setCursor(16, 16);
     extLcd.print("AREA512 TEST");
     extLcd.setTextColor(TFT_WHITE, TFT_BLACK);
-    extLcd.setCursor(10, 40);
+    extLcd.setCursor(16, 40);
     extLcd.printf("invert=%s  rgb=%s", etInvert ? "ON" : "OFF", etRgb ? "RGB" : "BGR");
-    extLcd.setCursor(10, 60);
-    extLcd.printf("rotazione=%d", etRot);
-    extLcd.fillRect(10, 90, 60, 40, TFT_RED);
-    extLcd.fillRect(80, 90, 60, 40, TFT_GREEN);
-    extLcd.fillRect(150, 90, 60, 40, TFT_BLUE);
+    extLcd.setCursor(16, 60);
+    extLcd.printf("rotazione=%d  w=%d h=%d", etRot, w, h);
+    int barW = (w - 20) / 3;
+    extLcd.fillRect(10, 90, barW, 40, TFT_RED);
+    extLcd.fillRect(10 + barW, 90, barW, 40, TFT_GREEN);
+    extLcd.fillRect(10 + 2 * barW, 90, barW, 40, TFT_BLUE);
     extLcd.setTextColor(TFT_WHITE, TFT_BLACK);
-    extLcd.setCursor(10, 140);
+    extLcd.setCursor(16, 140);
     extLcd.print("rosso   verde   blu");
     SCR.fillScreen(TFT_BLACK);
     SCR.setTextSize(1);
@@ -421,13 +434,15 @@ static void etDraw() {
     SCR.printf("tasti ; .  invert   (%s)\n", etInvert ? "ON" : "OFF");
     SCR.printf("tasti , /  colore   (%s)\n", etRgb ? "RGB" : "BGR");
     SCR.printf("tasti - =  rotazione (%d)\n", etRot);
+    SCR.printf("w=%d h=%d\n", w, h);
     SCR.println("ESC = esci (non salva)");
     SCR.println();
     SCR.println("Guarda il display esterno:");
-    SCR.println("sfondo nero, scritta");
-    SCR.println("verde, tre rettangoli");
-    SCR.println("rosso/verde/blu nel");
-    SCR.println("giusto ordine e dritti.");
+    SCR.println("bordo giallo su TUTTI");
+    SCR.println("e 4 i lati, 4 quadratini");
+    SCR.println("rosso/verde/blu/arancio");
+    SCR.println("negli angoli, 3 barre");
+    SCR.println("colorate senza spazi.");
 }
 
 // Tasti scelti senza sovrapposizioni con navPrev/navNext/keyRepeatDir:
