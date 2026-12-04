@@ -4,6 +4,17 @@ Firmware per **M5Stack Cardputer / Cardputer ADV** (ESP32) per attività radioam
 
 Autore: **IU1OLR** — canale YouTube: [youtube.com/@iu1olr](https://www.youtube.com/@iu1olr)
 
+> ## 🇮🇹 Italiano · 🇬🇧 English
+> **Dalla v2.9 la Suite è disponibile in italiano e in inglese.** Al primo avvio (nessun file di configurazione sulla SD) la prima schermata chiede la lingua: `1 = Italiano`, `2 = English`. Poi si cambia in qualsiasi momento da **Settaggi → Lingua / Language** (←/→ per scegliere, INVIO per riavviare nella nuova lingua).
+>
+> **Since v2.9 the Suite is available in Italian and English.** On first start (no configuration file on the SD card) the very first screen asks for the language: `1 = Italiano`, `2 = English`. You can change it at any time in **Settings → Lingua / Language** (←/→ to choose, ENTER to restart in the new language).
+>
+> ⬇️ **Firmware pronto / Ready-to-flash firmware:** [`OLR_Suite/firmware_bin/`](OLR_Suite/firmware_bin/) — `OLR_Suite_v2.9.ino.bin` per/for M5Launcher, `OLR_Suite_v2.9.ino.merged.bin` per flash completo all'indirizzo / for full flash at `0x0`.
+
+## English summary
+
+OLR Suite QRP is a firmware for the **M5Stack Cardputer ADV** for portable ham radio: QSO log with ADIF export and POTA/SOTA activation counter, CW trainer (Koch, paddle TX), CW Assist (CW decoder with suggested replies and CAT transmit), satellite tracking with automatic Doppler for the Icom IC-705, remote magnetic loop control and a portable az/el satellite rotor (via ESP-NOW), DX Cluster, POTA/SOTA spots and contest calendar. **The whole interface is available in English** (internal screen and external 2.8" display). The detailed documentation below is in Italian.
+
 ## Struttura del repository
 
 | Cartella | Contenuto |
@@ -22,6 +33,7 @@ Autore: **IU1OLR** — canale YouTube: [youtube.com/@iu1olr](https://www.youtube
 - **Loop Magnetica** — comando wireless (ESP-NOW) di un motore passo-passo 28BYJ-48/ULN2003 con memorie di posizione.
 - **Satelliti / IC-705** — tracking satelliti radioamatoriali (TLE da CelesTrak/AMSAT) con calcolo Doppler e controllo della radio via WiFi o USB; rotore az/el portatile comandato via ESP-NOW.
 - **DX Cluster, POTA/SOTA, Calendario Contest** — spot e dati scaricati via WiFi, con cache offline su SD.
+- **🇮🇹/🇬🇧 Lingua italiana e inglese** (dalla v2.9) — tutte le schermate, sul display interno e su quello esterno; scelta al primo avvio e dai Settaggi.
 
 Il firmware supporta anche IC-705, Xiegu G90/X6100, QRP Labs QMX e (tr)uSDX nella sezione radio (il 705 solo via WiFi, le altre solo via USB).
 
@@ -103,6 +115,7 @@ Il firmware supporta anche IC-705, Xiegu G90/X6100, QRP Labs QMX e (tr)uSDX nell
 
 ### Impostazioni generali
 
+- **Lingua / Language** (prima voce dei Settaggi): italiano o inglese, salvata come `LANG=IT` / `LANG=EN` nel file di configurazione; il cambio vale dal riavvio (INVIO riavvia subito). Le scritte occupano solo memoria del programma (flash), non RAM.
 - Schermata **Setting CW** dedicata con tutti i parametri di ricezione e trasmissione descritti sopra (velocità, tono, volume, keyer, pin Grove, auto-velocità...).
 - Impostazioni di sistema: due reti WiFi memorizzabili, sincronizzazione ora/data UTC da internet, standby e luminosità schermo, offset UTC, host/porta del DX Cluster — tutte persistite su file di configurazione testuale sulla SD e ricaricate all'avvio.
 
@@ -129,7 +142,7 @@ Il firmware supporta anche IC-705, Xiegu G90/X6100, QRP Labs QMX e (tr)uSDX nell
 - Schema di partizione **Huge APP (3 MB)**
 - Librerie **M5GFX** e **M5Unified** ≥ 0.3.0: su Cardputer/ADV questa versione sposta di 1 la numerazione assoluta delle rotazioni (`getRotation()` parte da 0 invece che da 1); lo sketch usa già `setRotation(0)` per restare nell'orientamento di sempre.
 
-All'inizio di `OLR_Suite/OLR_Suite_v2.8.ino` si sceglie la build decommentando **una sola** delle macro:
+All'inizio di `OLR_Suite/OLR_Suite_v2.9.ino` si sceglie la build decommentando **una sola** delle macro:
 
 | Macro | Contenuto |
 |---|---|
@@ -164,7 +177,7 @@ Endpoint HTTP aggiunti rispetto a `firmware_rotore`: `GET /app` (pagina), `POST 
 
 Tutti e tre i moduli hanno i binari compilati pronti al flash (app-only `.bin` per M5Launcher, `.merged.bin` per flash diretto via USB con `esptool`, più bootloader/partizioni separati):
 
-- [`OLR_Suite/firmware_bin/`](OLR_Suite/firmware_bin/) — suite v2.8 per Cardputer ADV
+- [`OLR_Suite/firmware_bin/`](OLR_Suite/firmware_bin/) — suite **v2.9 (italiano/inglese)** per Cardputer ADV
 - [`firmware_loop/firmware_bin/`](firmware_loop/firmware_bin/) — `OLR_LoopRX_v2.0` per l'ESP32 della Loop Magnetica
 - [`firmware_rotore/firmware_bin/`](firmware_rotore/firmware_bin/) — per l'ESP32 del rotore az/el
 
