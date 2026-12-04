@@ -2101,7 +2101,7 @@ static void drawHelpExt() {
     extLcd.setTextSize(2);
     extLcd.setTextColor(C_TITLE, C_BAR);
     extLcd.setCursor(6, 4);
-    extLcd.print(T("Tasti CW Assist v", "CW Assist keys v") CWA_VERSION);
+    extLcd.print(T("Tasti CW Assist v" CWA_VERSION, "CW Assist keys v" CWA_VERSION));
     struct K { const char* k; const char* d; };
     static const K keys[] = {
         {"TAB", "TX on/off"}, {T("INVIO", "ENTER"), T("trasm./prop.", "send/sugg.")}, {"ESC", T("ferma/esce", "stop/exit")}, {K_UP K_DN, T("vel. TX", "TX speed")},
@@ -2134,7 +2134,7 @@ static void drawHelp() {
     scr.setTextSize(1);
     scr.setTextColor(C_TITLE, C_BG);
     scr.setCursor(2, 1);
-    scr.print(T("Tasti CW Assist v", "CW Assist keys v") CWA_VERSION);
+    scr.print(T("Tasti CW Assist v" CWA_VERSION, "CW Assist keys v" CWA_VERSION));
     struct K { const char* k; const char* d; };
     static const K keys[] = {
         {"TAB", "TX on/off"}, {T("INVIO", "ENTER"), T("trasm./prop.", "send/sugg.")}, {"ESC", T("ferma/esce", "stop/exit")}, {K_UP K_DN, T("vel. TX", "TX speed")},
