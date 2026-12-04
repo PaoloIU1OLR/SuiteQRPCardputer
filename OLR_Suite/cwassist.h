@@ -12,6 +12,7 @@
 //  Tutto il codice sta nello spazio dei nomi cwa:: per non scontrarsi con la suite.
 // =====================================================================
 #pragma once
+#include "i18n.h"   // v2.9: T("it","en")
 #include "cwdecoder.h"
 #include "cwactx.h"        // parole tipiche del CW e contesto del QSO (provato al PC in test/ctxtest.cpp)
 
@@ -824,20 +825,20 @@ static void recStop() {
     if (recF) { recF.seek(0); wavHeader(recF, recSamples * 2); recF.close(); }
     if (recT) { recT.print("\n"); recT.close(); }
     char m[40];
-    snprintf(m, sizeof(m), "REC%03d salvato (%lus)", recNum, (unsigned long)(recSamples / 8000));
+    snprintf(m, sizeof(m), T("REC%03d salvato (%lus)", "REC%03d saved (%lus)"), recNum, (unsigned long)(recSamples / 8000));
     notify(m, TFT_GREEN);
 }
 static void recStart() {
-    if (!sdOk) { notify("SD assente: niente registrazione", TFT_RED); return; }
+    if (!sdOk) { notify(T("SD assente: niente registrazione", "No SD card: no recording"), TFT_RED); return; }
     SD.mkdir("/CWASSIST");
     char p[32];
     for (recNum = 1; recNum < 1000; recNum++) {
         snprintf(p, sizeof(p), "/CWASSIST/REC%03d.WAV", recNum);
         if (!SD.exists(p)) break;
     }
-    if (recNum >= 1000) { notify("Troppe registrazioni sulla SD", TFT_RED); return; }
+    if (recNum >= 1000) { notify(T("Troppe registrazioni sulla SD", "Too many recordings on the SD"), TFT_RED); return; }
     recF = SD.open(p, FILE_WRITE);
-    if (!recF) { notify("Impossibile creare il file", TFT_RED); return; }
+    if (!recF) { notify(T("Impossibile creare il file", "Cannot create the file"), TFT_RED); return; }
     wavHeader(recF, 0);
     snprintf(p, sizeof(p), "/CWASSIST/REC%03d.TXT", recNum);
     recT = SD.open(p, FILE_WRITE);
@@ -849,7 +850,7 @@ static void recStart() {
     recSamples = 0; recFill = 0;
     recStartMs = millis();
     recOn = true;
-    snprintf(p, sizeof(p), "Registro REC%03d.WAV", recNum);
+    snprintf(p, sizeof(p), T("Registro REC%03d.WAV", "Recording REC%03d.WAV"), recNum);
     notify(p, TFT_YELLOW);
 }
 static void recWrite(const int16_t* s, int n) {
@@ -953,7 +954,7 @@ static void txBkinReply(uint8_t v) {
         bkinSaved = 0;
         uint8_t d[2] = {0x47, 0x01};
         civSend(0x16, d, 2);
-        notify("Break-in attivato (semi)", TFT_YELLOW);
+        notify(T("Break-in attivato (semi)", "Break-in enabled (semi)"), TFT_YELLOW);
     }
 }
 static void txAbort(bool quiet) {
@@ -963,23 +964,23 @@ static void txAbort(bool quiet) {
     txBusy = false;
     echoN = echoPos = 0;
     txLastEndMs = millis();
-    if (was && !quiet) { textAdd(' ', 1); textAdd('#', 2); notify("TX interrotta", TFT_RED); }
+    if (was && !quiet) { textAdd(' ', 1); textAdd('#', 2); notify(T("TX interrotta", "TX stopped"), TFT_RED); }
 }
 static void txArm(bool on) {
     if (on) {
-        if (!icom705::ready()) { notify("TX: IC-705 non collegata (Fn+C)", TFT_RED); return; }
-        if (radioMode >= 0 && !radioModeIsCw()) { notify("TX: metti la radio in CW", TFT_RED); return; }
+        if (!icom705::ready()) { notify(T("TX: IC-705 non collegata (Fn+C)", "TX: IC-705 not connected (Fn+C)"), TFT_RED); return; }
+        if (radioMode >= 0 && !radioModeIsCw()) { notify(T("TX: metti la radio in CW", "TX: set the radio to CW"), TFT_RED); return; }
         txArmed = true;
         txSetSpeed();
         uint8_t q = 0x47;
         civSend(0x16, &q, 1);                                  // legge il break-in
-        notify("TX ABILITATA", TFT_RED);
+        notify(T("TX ABILITATA", "TX ENABLED"), TFT_RED);
     } else {
         txAbort(true);
         txArmed = false;
         if (bkinSaved >= 0 && icom705::ready()) { uint8_t d[2] = {0x47, (uint8_t)bkinSaved}; civSend(0x16, d, 2); }
         bkinSaved = -1;
-        notify("TX disabilitata", TFT_LIGHTGREY);
+        notify(T("TX disabilitata", "TX disabled"), TFT_LIGHTGREY);
     }
 }
 static void txSubmit(const String& text) {
@@ -1104,7 +1105,7 @@ static const char* cqModeName() {
     if (cqPotaRef[0] && cqSotaRef[0]) return "POTA+SOTA";
     if (cqPotaRef[0]) return "POTA";
     if (cqSotaRef[0]) return "SOTA";
-    return "Normale";
+    return T("Normale", "Normal");
 }
 static String cqModeTag() {                    // per {TAG} nella riga "CQ {TAG} CQ DE..."
     if (cqContest) return "TEST";
@@ -1207,7 +1208,7 @@ static bool buildMacro(int n, String& out, const char** err) {
     return true;
 }
 static void sendMacro(int n) {
-    if (!txArmed) { notify("TX disabilitata: TAB per abilitare", TFT_RED); return; }
+    if (!txArmed) { notify(T("TX disabilitata: TAB per abilitare", "TX disabled: TAB to enable"), TFT_RED); return; }
     String txt;
     const char* err = "";
     if (!buildMacro(n, txt, &err)) { char m[40]; snprintf(m, sizeof(m), "Macro %d: %s", n, err); notify(m, TFT_RED); return; }
@@ -1266,11 +1267,11 @@ static void sendActiveMacro() {
 // riga minimale sulla SD: ora, frequenza, nominativo, RST inviato, riferimento/serie, modo.
 // Volutamente senza ADIF: quando si aggancera' al Light QRP Log della Suite userà quello.
 static void logQso() {
-    if (!dxCall[0]) { notify("Nessun nominativo da loggare (Fn+N)", TFT_RED); return; }
-    if (!sdOk) { notify("SD assente: QSO non loggato", TFT_RED); return; }
+    if (!dxCall[0]) { notify(T("Nessun nominativo da loggare (Fn+N)", "No callsign to log (Fn+N)"), TFT_RED); return; }
+    if (!sdOk) { notify(T("SD assente: QSO non loggato", "No SD card: QSO not logged"), TFT_RED); return; }
     SD.mkdir("/CWASSIST");
     File f = SD.open("/CWASSIST/cwa_log.txt", FILE_APPEND);
-    if (!f) { notify("Impossibile scrivere il log", TFT_RED); return; }
+    if (!f) { notify(T("Impossibile scrivere il log", "Cannot write the log"), TFT_RED); return; }
     char ts[20] = "----------  --:--";
     if (::clockSet) {
         int Y, M, D, h, mi, s;
@@ -1289,7 +1290,7 @@ static void logQso() {
     f.close();
     if (cqContest) { ::contestSerial++; ::saveConfigToSD(); }
     char m[48];
-    snprintf(m, sizeof(m), "QSO loggato: %s", dxCall);
+    snprintf(m, sizeof(m), T("QSO loggato: %s", "QSO logged: %s"), dxCall);
     notify(m, TFT_GREEN);
     cwactx::reset(qc);                                       // prossimo QSO da zero
     lastTxText = "";
@@ -1308,7 +1309,7 @@ static int wifiConnectBest() {
     bool any = false;
     for (int i = 0; i < MAX_WIFI; i++) if (wifiSsid[i][0]) any = true;
     if (!any) return -1;
-    showWifi("Ricerca reti WiFi...");
+    showWifi(T("Ricerca reti WiFi...", "Scanning WiFi networks..."));
     WiFi.disconnect(true);
     delay(100);
     WiFi.mode(WIFI_STA);
@@ -1349,14 +1350,14 @@ static int wifiConnectBest() {
 static void radioConnect() {
     radioLocalErr = "";
     if (icom705::busy()) return;
-    if (::radioType != RT_IC705) { radioLocalErr = "Serve l'IC-705 (Radio: tipo)"; return; }
-    if (::engState != ENG_OFF) { radioLocalErr = "Radio agganciata ai satelliti"; return; }
-    if (radioCfg.mode == icom705::MODE_USB) { radioLocalErr = "USB non usabile: scegli AP o rete"; return; }
-    if (!radioCfg.user[0]) { radioLocalErr = "Manca l'utente radio (Fn+S)"; return; }
+    if (::radioType != RT_IC705) { radioLocalErr = T("Serve l'IC-705 (Radio: tipo)", "IC-705 required (Radio: type)"); return; }
+    if (::engState != ENG_OFF) { radioLocalErr = T("Radio agganciata ai satelliti", "Radio busy with satellites"); return; }
+    if (radioCfg.mode == icom705::MODE_USB) { radioLocalErr = T("USB non usabile: scegli AP o rete", "USB not usable: choose AP or LAN"); return; }
+    if (!radioCfg.user[0]) { radioLocalErr = T("Manca l'utente radio (Fn+S)", "Radio user missing (Fn+S)"); return; }
     radioCfg.audio = 1;
-    if (radioCfg.mode == icom705::MODE_AP && !radioCfg.ssid[0]) { radioLocalErr = "Manca la rete del 705 (S = menu)"; return; }
+    if (radioCfg.mode == icom705::MODE_AP && !radioCfg.ssid[0]) { radioLocalErr = T("Manca la rete del 705 (S = menu)", "705 network missing (S = menu)"); return; }
     if (radioCfg.mode == icom705::MODE_NET) {
-        if (!radioCfg.ip[0]) { radioLocalErr = "Manca l'IP della radio (S = menu)"; return; }
+        if (!radioCfg.ip[0]) { radioLocalErr = T("Manca l'IP della radio (S = menu)", "Radio IP missing (S = menu)"); return; }
 #if FEAT_NET
         bgSyncCancel();
         ntpPending = false;
@@ -1365,7 +1366,7 @@ static void radioConnect() {
             int wr = wifiConnectBest();
             if (wr < 0) {
                 WiFi.disconnect(true); WiFi.mode(WIFI_OFF);
-                radioLocalErr = wr == -2 ? "Annullato" : (wr == -1 ? "Nessuna rete WiFi salvata" : "Rete di casa/hotspot non trovata");
+                radioLocalErr = wr == -2 ? T("Annullato", "Cancelled") : (wr == -1 ? T("Nessuna rete WiFi salvata", "No saved WiFi network") : T("Rete di casa/hotspot non trovata", "Home network/hotspot not found"));
                 return;
             }
         }
@@ -1394,8 +1395,8 @@ static void radioStatus(char* b, size_t n, uint16_t& col) {
     int st = icom705::g_state;
     uint32_t now = millis();
     if (cwaSrc == 1) {
-        if (!micStarted) { snprintf(b, n, "Microfono non avviato"); col = TFT_RED; return; }
-        if (srcRate < 4000 && !demoOn) { snprintf(b, n, "MIC nessun dato (%lu/s)", (unsigned long)srcRate); col = TFT_RED; return; }
+        if (!micStarted) { snprintf(b, n, T("Microfono non avviato", "Microphone not started")); col = TFT_RED; return; }
+        if (srcRate < 4000 && !demoOn) { snprintf(b, n, T("MIC nessun dato (%lu/s)", "MIC no data (%lu/s)"), (unsigned long)srcRate); col = TFT_RED; return; }
         snprintf(b, n, "MIC%c +%ddB liv%d pk%d", micChan == 1 ? 'R' : (micChan == 0 ? 'L' : '?'), micPga * 3, (int)inDb, (int)inPkDb);
         col = inPkDb < -50 ? TFT_YELLOW : TFT_GREEN;
         return;
@@ -1407,19 +1408,19 @@ static void radioStatus(char* b, size_t n, uint16_t& col) {
             const char* m = (radioMode >= 0 && radioMode <= 8) ? mn[radioMode] : "";
             snprintf(b, n, "705 %lu.%03lu.%02lu %s%s", (unsigned long)(radioFreq / 1000000), (unsigned long)(radioFreq / 1000 % 1000),
                      (unsigned long)(radioFreq / 10 % 100), m, aud ? "" : " NO AUDIO");
-        } else snprintf(b, n, "705 collegata%s", aud ? "" : " (audio...)");
+        } else snprintf(b, n, T("705 collegata%s", "705 connected%s"), aud ? "" : " (audio...)");
         col = aud ? TFT_GREEN : TFT_YELLOW;
         return;
     }
     if (st == icom705::ST_ERROR) {
         const char* e = radioLocalErr.length() ? radioLocalErr.c_str() : icom705::errText(icom705::g_err);
-        snprintf(b, n, "%s", e[0] ? e : "Errore radio");
+        snprintf(b, n, "%s", e[0] ? e : T("Errore radio", "Radio error"));
         col = TFT_RED;
         return;
     }
     if (st == icom705::ST_IDLE && !icom705::busy()) {
         if (radioLocalErr.length()) { snprintf(b, n, "%s", radioLocalErr.c_str()); col = TFT_RED; }
-        else { snprintf(b, n, "705 non collegata (Fn+C)"); col = TFT_LIGHTGREY; }
+        else { snprintf(b, n, T("705 non collegata (Fn+C)", "705 not connected (Fn+C)")); col = TFT_LIGHTGREY; }
         return;
     }
     snprintf(b, n, "%s", icom705::stateText(st));
@@ -1525,9 +1526,9 @@ static void drawLine(LovyanGFX& g, int x, int y, float sz, const WLine& l) {
 
 // ---------------- schermata principale: schermo interno ----------------
 static const char* toneModeName(int m, bool shortName) {
-    if (m == cwdec::Decoder::TONE_FIXED) return shortName ? "fisso" : "fissa";
-    if (m == cwdec::Decoder::TONE_AUTO) return shortName ? "auto" : "automatica";
-    return shortName ? "vicino" : "vicino al pitch";
+    if (m == cwdec::Decoder::TONE_FIXED) return shortName ? T("fisso", "fixed") : T("fissa", "fixed");
+    if (m == cwdec::Decoder::TONE_AUTO) return shortName ? "auto" : T("automatica", "automatic");
+    return shortName ? T("vicino", "near") : T("vicino al pitch", "near the pitch");
 }
 static bool wpmValid() { return lastRxCharMs && millis() - lastRxCharMs < 20000; }
 
@@ -1668,17 +1669,17 @@ static void drawMain() {
         // riga dei tasti ridotta all'essenziale: il resto e' nella pagina di aiuto (?)
         char hb[40];
         int am = actMacro();
-        if (txBusy || txQueue.length()) drawHint("ESC ferma la TX");
+        if (txBusy || txQueue.length()) drawHint(T("ESC ferma la TX", "ESC stops TX"));
         else if (am && !txLine.length()) {
-            if (txArmed) snprintf(hb, sizeof(hb), "INVIO=macro %d  Fn+Spazio", am);
-            else snprintf(hb, sizeof(hb), "TAB=TX poi INVIO: macro %d", am);
+            if (txArmed) snprintf(hb, sizeof(hb), T("INVIO=macro %d  Fn+Spazio", "ENTER=macro %d  Fn+Space"), am);
+            else snprintf(hb, sizeof(hb), T("TAB=TX poi INVIO: macro %d", "TAB=TX then ENTER: macro %d"), am);
             drawHint(hb);
         }
-        else if (qc.qSent73) drawHint("Fn+L registra il QSO");
-        else if (txArmed) drawHint("INVIO trasmette  TAB spegne TX");
-        else if (recOn) drawHint("Fn+R ferma la registrazione");
-        else if (demoOn) drawHint("ESC ferma la demo  Fn+H aiuto");
-        else drawHint("TAB TX  Fn+H aiuto  ESC menu");
+        else if (qc.qSent73) drawHint(T("Fn+L registra il QSO", "Fn+L logs the QSO"));
+        else if (txArmed) drawHint(T("INVIO trasmette  TAB spegne TX", "ENTER sends  TAB turns TX off"));
+        else if (recOn) drawHint(T("Fn+R ferma la registrazione", "Fn+R stops recording"));
+        else if (demoOn) drawHint(T("ESC ferma la demo  Fn+H aiuto", "ESC stops the demo  Fn+H help"));
+        else drawHint(T("TAB TX  Fn+H aiuto  ESC menu", "TAB TX  Fn+H help  ESC menu"));
         if (dxCall[0]) {
             scr.setTextColor(C_CALL, C_BG);
             snprintf(b, sizeof(b), "DX %s", dxCall);
@@ -1836,7 +1837,7 @@ static void drawMainExt() {
         extLcd.setTextSize(1);
         extLcd.setTextColor(TFT_LIGHTGREY, C_BG);
         extLcd.setCursor(6, 215);
-        extLcd.print("Fn+N correggi DX   Fn+L registra QSO   Fn+1..5 macro");
+        extLcd.print(T("Fn+N correggi DX   Fn+L registra QSO   Fn+1..5 macro", "Fn+N fix DX   Fn+L log QSO   Fn+1..5 macro"));
     }
 }
 
@@ -1847,24 +1848,24 @@ static int setPos = 0, setTop = 0;
 static void settingRow(int id, char* name, char* val) {
     name[0] = val[0] = 0;
     switch (id) {
-    case S_SRC: strcpy(name, "Sorgente audio"); strcpy(val, cwaSrc == 0 ? "IC-705 WiFi" : "Microfono"); break;
-    case S_SENS: strcpy(name, "Sensibilita'"); sprintf(val, "%d", cwaSens); break;
-    case S_TONE: strcpy(name, "Ricerca tono"); strcpy(val, toneModeName(cwaToneMode, false)); break;
-    case S_WPM: strcpy(name, "Velocita' iniziale"); sprintf(val, "%d wpm", cwaWpm); break;
-    case S_TXWPM: strcpy(name, "Velocita' TX"); sprintf(val, "%d wpm", txWpm); break;
-    case S_MICG: strcpy(name, "Guadagno microfono"); sprintf(val, "+%d dB", micPga * 3); break;
-    case S_TEXT: strcpy(name, "Testo"); strcpy(val, cwaText == 0 ? "grande" : "piccolo"); break;
-    case S_AUTOCON: strcpy(name, "Collega all'ingresso"); strcpy(val, cwaAutoConn ? "SI" : "NO"); break;
-    case S_CONTEST: strcpy(name, "Contest"); strcpy(val, cqContest ? "SI" : "NO"); break;
-    case S_RST: strcpy(name, "RST da inviare"); snprintf(val, 18, "%s", cqRst); break;
-    case S_POTAREF: strcpy(name, "Rif. POTA"); snprintf(val, 18, "%s", cqPotaRef[0] ? cqPotaRef : "(da inserire)"); break;
-    case S_SOTAREF: strcpy(name, "Rif. SOTA"); snprintf(val, 18, "%s", cqSotaRef[0] ? cqSotaRef : "(da inserire)"); break;
-    case S_NAME: strcpy(name, "Nome (OP)"); snprintf(val, 18, "%s", cqName[0] ? cqName : "(da inserire)"); break;
-    case S_QTH: strcpy(name, "QTH (citta')"); snprintf(val, 18, "%s", cqQth[0] ? cqQth : "(da inserire)"); break;
-    case S_RIG: strcpy(name, "Rig"); snprintf(val, 18, "%s", cqRig[0] ? cqRig : "(da inserire)"); break;
-    case S_ANT: strcpy(name, "Antenna"); snprintf(val, 18, "%s", cqAnt[0] ? cqAnt : "(da inserire)"); break;
-    case S_PWR: strcpy(name, "Potenza"); snprintf(val, 18, "%s", cqPwr[0] ? cqPwr : "(da inserire)"); break;
-    default: strcpy(name, icom705::busy() ? "[ SCOLLEGA RADIO ]" : "[ COLLEGA RADIO ]"); break;
+    case S_SRC: strcpy(name, T("Sorgente audio", "Audio source")); strcpy(val, cwaSrc == 0 ? "IC-705 WiFi" : T("Microfono", "Microphone")); break;
+    case S_SENS: strcpy(name, T("Sensibilita'", "Sensitivity")); sprintf(val, "%d", cwaSens); break;
+    case S_TONE: strcpy(name, T("Ricerca tono", "Tone search")); strcpy(val, toneModeName(cwaToneMode, false)); break;
+    case S_WPM: strcpy(name, T("Velocita' iniziale", "Initial speed")); sprintf(val, "%d wpm", cwaWpm); break;
+    case S_TXWPM: strcpy(name, T("Velocita' TX", "TX speed")); sprintf(val, "%d wpm", txWpm); break;
+    case S_MICG: strcpy(name, T("Guadagno microfono", "Mic gain")); sprintf(val, "+%d dB", micPga * 3); break;
+    case S_TEXT: strcpy(name, T("Testo", "Text")); strcpy(val, cwaText == 0 ? T("grande", "large") : T("piccolo", "small")); break;
+    case S_AUTOCON: strcpy(name, T("Collega all'ingresso", "Connect on entry")); strcpy(val, cwaAutoConn ? T("SI", "YES") : "NO"); break;
+    case S_CONTEST: strcpy(name, "Contest"); strcpy(val, cqContest ? T("SI", "YES") : "NO"); break;
+    case S_RST: strcpy(name, T("RST da inviare", "RST to send")); snprintf(val, 18, "%s", cqRst); break;
+    case S_POTAREF: strcpy(name, T("Rif. POTA", "POTA ref.")); snprintf(val, 18, "%s", cqPotaRef[0] ? cqPotaRef : T("(da inserire)", "(not set)")); break;
+    case S_SOTAREF: strcpy(name, T("Rif. SOTA", "SOTA ref.")); snprintf(val, 18, "%s", cqSotaRef[0] ? cqSotaRef : T("(da inserire)", "(not set)")); break;
+    case S_NAME: strcpy(name, T("Nome (OP)", "Name (OP)")); snprintf(val, 18, "%s", cqName[0] ? cqName : T("(da inserire)", "(not set)")); break;
+    case S_QTH: strcpy(name, T("QTH (citta')", "QTH (city)")); snprintf(val, 18, "%s", cqQth[0] ? cqQth : T("(da inserire)", "(not set)")); break;
+    case S_RIG: strcpy(name, "Rig"); snprintf(val, 18, "%s", cqRig[0] ? cqRig : T("(da inserire)", "(not set)")); break;
+    case S_ANT: strcpy(name, "Antenna"); snprintf(val, 18, "%s", cqAnt[0] ? cqAnt : T("(da inserire)", "(not set)")); break;
+    case S_PWR: strcpy(name, T("Potenza", "Power")); snprintf(val, 18, "%s", cqPwr[0] ? cqPwr : T("(da inserire)", "(not set)")); break;
+    default: strcpy(name, icom705::busy() ? T("[ SCOLLEGA RADIO ]", "[ DISCONNECT RADIO ]") : T("[ COLLEGA RADIO ]", "[ CONNECT RADIO ]")); break;
     }
 }
 static bool settingUnused(int id) {
@@ -1891,7 +1892,7 @@ static void drawSettingsExt() {
     extLcd.setTextSize(2);
     extLcd.setTextColor(C_TITLE, C_BAR);
     extLcd.setCursor(6, 4);
-    extLcd.print("CW Assist - impostazioni");
+    extLcd.print(T("CW Assist - impostazioni", "CW Assist - settings"));
     extLcd.setTextSize(1);
     extLcd.setTextColor(C_DIM, C_BAR);
     extLcd.setCursor(280, 9);
@@ -1929,7 +1930,7 @@ static void drawSettings() {
     scr.setTextSize(1);
     scr.setTextColor(C_TITLE, C_BG);
     scr.setCursor(4, 3);
-    scr.print("CW Assist - impostazioni");
+    scr.print(T("CW Assist - impostazioni", "CW Assist - settings"));
     scr.setTextColor(C_DIM, C_BG);
     scr.setCursor(196, 3);
     scr.print("v" CWA_VERSION);
@@ -1963,11 +1964,11 @@ static void drawSettings() {
     scr.setTextColor(col, C_BG);
     scr.setCursor(4, 108);
     scr.print(b);
-    if (!sdOk) { scr.setTextColor(TFT_RED, C_BG); scr.setCursor(4, 116); scr.print("SD assente: nulla verra' salvato"); }
+    if (!sdOk) { scr.setTextColor(TFT_RED, C_BG); scr.setCursor(4, 116); scr.print(T("SD assente: nulla verra' salvato", "No SD card: nothing will be saved")); }
     int id = setPos;
-    if (id == S_RST || id == S_POTAREF || id == S_SOTAREF || (id >= S_NAME && id <= S_PWR)) drawHint(K_UP K_DN " voce  INVIO modifica  ESC esce");
-    else if (id == S_CONNECT) drawHint(K_UP K_DN " voce  INVIO collega/scollega  ESC");
-    else drawHint(K_UP K_DN " voce  " K_LF K_RT " valore  ESC esce");
+    if (id == S_RST || id == S_POTAREF || id == S_SOTAREF || (id >= S_NAME && id <= S_PWR)) drawHint(T(K_UP K_DN " voce  INVIO modifica  ESC esce", K_UP K_DN " item  ENTER edit  ESC exit"));
+    else if (id == S_CONNECT) drawHint(T(K_UP K_DN " voce  INVIO collega/scollega  ESC", K_UP K_DN " item  ENTER connect/disconnect  ESC"));
+    else drawHint(T(K_UP K_DN " voce  " K_LF K_RT " valore  ESC esce", K_UP K_DN " item  " K_LF K_RT " value  ESC exit"));
 }
 
 // ---------------- modifica di un testo ----------------
@@ -1987,7 +1988,7 @@ static void startEdit(const char* title, char* dst, size_t sz, bool upper) {
     needsRedraw = true;
 }
 static void startEditDx() {
-    startEdit("Correggi nominativo DX", dxCall, sizeof(dxCall), true);
+    startEdit(T("Correggi nominativo DX", "Fix DX callsign"), dxCall, sizeof(dxCall), true);
     editIsDx = true;
     editReturn = SCR_MAIN;
 }
@@ -2009,8 +2010,8 @@ static void drawEdit() {
     scr.setTextSize(1);
     scr.setTextColor(TFT_DARKGREY, C_BG);
     scr.setCursor(8, 74);
-    scr.printf("%d/%d caratteri", len, (int)editMax);
-    drawHint("INVIO conferma  DEL cancella  ESC annulla");
+    scr.printf(T("%d/%d caratteri", "%d/%d characters"), len, (int)editMax);
+    drawHint(T("INVIO conferma  DEL cancella  ESC annulla", "ENTER confirm  DEL delete  ESC cancel"));
 }
 
 // ---------------- schermata iniziale ----------------
@@ -2030,7 +2031,7 @@ static void drawStartExt() {
     extLcd.setTextColor(C_DIM, C_BG);
     extLcd.setCursor(8, 40);
     extLcd.print("IU1OLR");
-    const char* items[2] = {"Ricezione CW", "Impostazioni"};
+    const char* items[2] = {T("Ricezione CW", "CW receive"), T("Impostazioni", "Settings")};
     for (int i = 0; i < 2; i++) {
         int y = 86 + i * 40;
         bool sel = startSel == i;
@@ -2046,7 +2047,7 @@ static void drawStartExt() {
     extLcd.setTextSize(1.5f);
     extLcd.setTextColor(TFT_DARKGREY, C_BG);
     extLcd.setCursor(8, 180);
-    extLcd.printf("Ricezione automatica in %lus", (unsigned long)left);
+    extLcd.printf(T("Ricezione automatica in %lus", "Auto receive in %lus"), (unsigned long)left);
 }
 static void drawStart() {
     extBeginNative(SCR_START);
@@ -2061,7 +2062,7 @@ static void drawStart() {
     scr.setTextColor(C_DIM, C_BG);
     scr.setCursor(6, 24);
     scr.print("IU1OLR");
-    const char* items[2] = {"Ricezione CW", "Impostazioni"};
+    const char* items[2] = {T("Ricezione CW", "CW receive"), T("Impostazioni", "Settings")};
     for (int i = 0; i < 2; i++) {
         int y = 52 + i * 20;
         bool sel = startSel == i;
@@ -2074,8 +2075,8 @@ static void drawStart() {
     uint32_t left = el < START_TIMEOUT_MS ? (START_TIMEOUT_MS - el + 999) / 1000 : 0;
     scr.setTextColor(TFT_DARKGREY, C_BG);
     scr.setCursor(6, 112);
-    scr.printf("Ricezione automatica in %lus", (unsigned long)left);
-    drawHint(K_UP K_DN " scegli  INVIO conferma");
+    scr.printf(T("Ricezione automatica in %lus", "Auto receive in %lus"), (unsigned long)left);
+    drawHint(T(K_UP K_DN " scegli  INVIO conferma", K_UP K_DN " choose  ENTER confirm"));
 }
 static void handleStartInput() {
     auto& kb = M5Cardputer.Keyboard;
@@ -2100,14 +2101,14 @@ static void drawHelpExt() {
     extLcd.setTextSize(2);
     extLcd.setTextColor(C_TITLE, C_BAR);
     extLcd.setCursor(6, 4);
-    extLcd.print("Tasti CW Assist v" CWA_VERSION);
+    extLcd.print(T("Tasti CW Assist v", "CW Assist keys v") CWA_VERSION);
     struct K { const char* k; const char* d; };
     static const K keys[] = {
-        {"TAB", "TX on/off"}, {"INVIO", "trasm./prop."}, {"ESC", "ferma/esce"}, {K_UP K_DN, "vel. TX"},
-        {K_LF K_RT, "sensib. RX"}, {"Q", "QRS PSE"}, {"N", "correggi DX"}, {"1..5", "macro QSO"},
-        {"L", "log QSO"}, {"C", "collega 705"}, {"T", "ricerca tono"},
-        {"W", "azzera vel. RX"}, {"M", "705/microfono"}, {"R", "registra WAV"}, {"D", "demo CW"},
-        {"Z/X", "testo/cancella"}, {"S", "impostazioni"}, {"Spazio", "cambia macro"},
+        {"TAB", "TX on/off"}, {T("INVIO", "ENTER"), T("trasm./prop.", "send/sugg.")}, {"ESC", T("ferma/esce", "stop/exit")}, {K_UP K_DN, T("vel. TX", "TX speed")},
+        {K_LF K_RT, T("sensib. RX", "RX sens.")}, {"Q", "QRS PSE"}, {"N", T("correggi DX", "fix DX")}, {"1..5", "macro QSO"},
+        {"L", "log QSO"}, {"C", T("collega 705", "connect 705")}, {"T", T("ricerca tono", "tone search")},
+        {"W", T("azzera vel. RX", "reset RX speed")}, {"M", T("705/microfono", "705/microphone")}, {"R", T("registra WAV", "record WAV")}, {"D", "demo CW"},
+        {"Z/X", T("testo/cancella", "text/clear")}, {"S", T("impostazioni", "settings")}, {T("Spazio", "Space"), T("cambia macro", "change macro")},
     };
     const int N = sizeof(keys) / sizeof(keys[0]);
     const int ROWS = (N + 1) / 2;
@@ -2123,7 +2124,7 @@ static void drawHelpExt() {
     extLcd.setTextSize(1);
     extLcd.setTextColor(C_CALL, C_BG);
     extLcd.setCursor(8, 36 + ROWS * 16 + 6);
-    extLcd.print("<AR> prosegno  Fn+tasto (tranne TAB/INVIO/ESC)");
+    extLcd.print(T("<AR> prosegno  Fn+tasto (tranne TAB/INVIO/ESC)", "<AR> prosign  Fn+key (except TAB/ENTER/ESC)"));
 }
 static void drawHelp() {
     extBeginNative(SCR_HELP);
@@ -2133,14 +2134,14 @@ static void drawHelp() {
     scr.setTextSize(1);
     scr.setTextColor(C_TITLE, C_BG);
     scr.setCursor(2, 1);
-    scr.print("Tasti CW Assist v" CWA_VERSION);
+    scr.print(T("Tasti CW Assist v", "CW Assist keys v") CWA_VERSION);
     struct K { const char* k; const char* d; };
     static const K keys[] = {
-        {"TAB", "TX on/off"}, {"INVIO", "trasm./prop."}, {"ESC", "ferma/esce"}, {K_UP K_DN, "vel. TX"},
-        {K_LF K_RT, "sensib. RX"}, {"Q", "QRS PSE"}, {"N", "correggi DX"}, {"1..5", "macro QSO"},
-        {"L", "log QSO"}, {"C", "collega 705"}, {"T", "ricerca tono"},
-        {"W", "azzera vel. RX"}, {"M", "705/microfono"}, {"R", "registra WAV"}, {"D", "demo CW"},
-        {"Z/X", "testo/cancella"}, {"S", "impostazioni"}, {"Spazio", "cambia macro"},
+        {"TAB", "TX on/off"}, {T("INVIO", "ENTER"), T("trasm./prop.", "send/sugg.")}, {"ESC", T("ferma/esce", "stop/exit")}, {K_UP K_DN, T("vel. TX", "TX speed")},
+        {K_LF K_RT, T("sensib. RX", "RX sens.")}, {"Q", "QRS PSE"}, {"N", T("correggi DX", "fix DX")}, {"1..5", "macro QSO"},
+        {"L", "log QSO"}, {"C", T("collega 705", "connect 705")}, {"T", T("ricerca tono", "tone search")},
+        {"W", T("azzera vel. RX", "reset RX speed")}, {"M", T("705/microfono", "705/microphone")}, {"R", T("registra WAV", "record WAV")}, {"D", "demo CW"},
+        {"Z/X", T("testo/cancella", "text/clear")}, {"S", T("impostazioni", "settings")}, {T("Spazio", "Space"), T("cambia macro", "change macro")},
     };
     const int N = sizeof(keys) / sizeof(keys[0]);
     const int ROWS = (N + 1) / 2;
@@ -2154,8 +2155,8 @@ static void drawHelp() {
     }
     scr.setTextColor(C_CALL, C_BG);
     scr.setCursor(2, 11 + ROWS * 10 + 2);
-    scr.print("<AR> prosegno  Fn+tasto (tranne TAB/INVIO/ESC)");
-    drawHint("Un tasto: chiude");
+    scr.print(T("<AR> prosegno  Fn+tasto (tranne TAB/INVIO/ESC)", "<AR> prosign  Fn+key (except TAB/ENTER/ESC)"));
+    drawHint(T("Un tasto: chiude", "Any key: close"));
     char d[24];
     snprintf(d, sizeof(d), "%s %uk/%uk", scrp == &scrCan ? (scrCan.getColorDepth() == 8 ? "CN8" : "CNV") : "DIR", (unsigned)(ESP.getFreeHeap() / 1024), (unsigned)(ESP.getMaxAllocHeap() / 1024));
     scr.setTextColor(C_DIM, C_BG);
@@ -2189,7 +2190,7 @@ static void handleMainInput() {
         else if (txLine.length()) txLine = "";
         else if (manualSel) manualSel = 0;
         else if (recOn) recStop();
-        else if (demoOn) { demoSet(false); notify("Demo finita", TFT_LIGHTGREY); }
+        else if (demoOn) { demoSet(false); notify(T("Demo finita", "Demo finished"), TFT_LIGHTGREY); }
         else wantExit = true;                                  // niente da fermare: si torna al menu
         needsRedraw = true;
         return;
@@ -2202,37 +2203,37 @@ static void handleMainInput() {
             txWpm = constrain(txWpm + (kb.isKeyPressed(';') ? 1 : -1), 6, 48);
             if (txArmed) txSetSpeed();
             ::saveConfigToSD();
-            char m[32]; snprintf(m, sizeof(m), "Velocita' TX %d wpm", txWpm); notify(m, TFT_YELLOW);
+            char m[32]; snprintf(m, sizeof(m), T("Velocita' TX %d wpm", "TX speed %d wpm"), txWpm); notify(m, TFT_YELLOW);
         }
-        else if (kb.isKeyPressed(KEY_BACKSPACE) || kb.isKeyPressed('x')) { textClear(); notify("Testo cancellato", TFT_LIGHTGREY); }
+        else if (kb.isKeyPressed(KEY_BACKSPACE) || kb.isKeyPressed('x')) { textClear(); notify(T("Testo cancellato", "Text cleared"), TFT_LIGHTGREY); }
         else if (kb.isKeyPressed('t')) {
             cwaToneMode = (cwaToneMode + 1) % 3;
             applyDecoderSettings();
-            char m[40]; snprintf(m, sizeof(m), "Ricerca tono: %s", toneModeName(cwaToneMode, false)); notify(m, TFT_YELLOW);
+            char m[40]; snprintf(m, sizeof(m), T("Ricerca tono: %s", "Tone search: %s"), toneModeName(cwaToneMode, false)); notify(m, TFT_YELLOW);
         }
         else if (kb.isKeyPressed('c')) {
             if (cwaSrc == 1 && !icom705::busy()) { ::saveConfigToSD(); radioConnect(); }
-            else if (icom705::busy()) { radioDisconnect(); notify("Radio scollegata", TFT_LIGHTGREY); }
+            else if (icom705::busy()) { radioDisconnect(); notify(T("Radio scollegata", "Radio disconnected"), TFT_LIGHTGREY); }
             else { ::saveConfigToSD(); radioConnect(); }
         }
         else if (kb.isKeyPressed('m')) {
             cwaSrc = 1 - cwaSrc;
             applySource();
-            notify(cwaSrc == 0 ? "Sorgente: IC-705 WiFi" : "Sorgente: microfono", TFT_YELLOW);
+            notify(cwaSrc == 0 ? T("Sorgente: IC-705 WiFi", "Source: IC-705 WiFi") : T("Sorgente: microfono", "Source: microphone"), TFT_YELLOW);
         }
-        else if (kb.isKeyPressed('d')) { demoSet(!demoOn); notify(demoOn ? "Demo: CW sintetico 22 wpm" : "Demo finita", TFT_MAGENTA); }
+        else if (kb.isKeyPressed('d')) { demoSet(!demoOn); notify(demoOn ? T("Demo: CW sintetico 22 wpm", "Demo: synthetic CW 22 wpm") : T("Demo finita", "Demo finished"), TFT_MAGENTA); }
         else if (kb.isKeyPressed('r')) { if (recOn) recStop(); else recStart(); }
         else if (kb.isKeyPressed('z')) cwaText = 1 - cwaText;
         else if (kb.isKeyPressed('i')) {
             if (cwaSrc == 1) {
                 micInput = 1 - micInput;
                 micGainDirty = true;
-                notify(micInput ? "Ingresso: microfono digitale" : "Ingresso: microfono analogico", TFT_YELLOW);
+                notify(micInput ? T("Ingresso: microfono digitale", "Input: digital microphone") : T("Ingresso: microfono analogico", "Input: analog microphone"), TFT_YELLOW);
             }
         }
-        else if (kb.isKeyPressed('w')) { dec.setWpm(cwaWpm); notify("Velocita' RX azzerata", TFT_LIGHTGREY); }
+        else if (kb.isKeyPressed('w')) { dec.setWpm(cwaWpm); notify(T("Velocita' RX azzerata", "RX speed reset"), TFT_LIGHTGREY); }
         else if (kb.isKeyPressed('q')) {                         // macro: chiede di rallentare
-            if (txArmed) txSubmit("QRS PSE"); else notify("TX disabilitata: TAB per abilitare", TFT_RED);
+            if (txArmed) txSubmit("QRS PSE"); else notify(T("TX disabilitata: TAB per abilitare", "TX disabled: TAB to enable"), TFT_RED);
         }
         else if (kb.isKeyPressed('s')) { setPos = 0; setTop = 0; screen = SCR_SET; }
         else if (kb.isKeyPressed('h')) { screen = SCR_HELP; helpArmed = false; }
@@ -2251,7 +2252,7 @@ static void handleMainInput() {
     if (st.tab) { txArm(!txArmed); needsRedraw = true; return; }
     if (st.enter) {
         if (!txLine.length()) { sendActiveMacro(); needsRedraw = true; return; }
-        if (!txArmed) { notify("TX disabilitata: TAB per abilitare", TFT_RED); return; }
+        if (!txArmed) { notify(T("TX disabilitata: TAB per abilitare", "TX disabled: TAB to enable"), TFT_RED); return; }
         txSubmit(txLine);
         txLine = "";
         needsRedraw = true;
@@ -2306,14 +2307,14 @@ static void handleSettingsInput() {
     }
     if (kb.isKeyPressed(KEY_ENTER)) {
         switch (setPos) {
-        case S_RST: startEdit("RST da inviare", cqRst, sizeof(cqRst), true); break;
-        case S_POTAREF: startEdit("Rif. POTA", cqPotaRef, sizeof(cqPotaRef), true); break;
-        case S_SOTAREF: startEdit("Rif. SOTA", cqSotaRef, sizeof(cqSotaRef), true); break;
-        case S_NAME: startEdit("Nome (OP)", cqName, sizeof(cqName), true); break;
-        case S_QTH: startEdit("QTH (citta')", cqQth, sizeof(cqQth), true); break;
+        case S_RST: startEdit(T("RST da inviare", "RST to send"), cqRst, sizeof(cqRst), true); break;
+        case S_POTAREF: startEdit(T("Rif. POTA", "POTA ref."), cqPotaRef, sizeof(cqPotaRef), true); break;
+        case S_SOTAREF: startEdit(T("Rif. SOTA", "SOTA ref."), cqSotaRef, sizeof(cqSotaRef), true); break;
+        case S_NAME: startEdit(T("Nome (OP)", "Name (OP)"), cqName, sizeof(cqName), true); break;
+        case S_QTH: startEdit(T("QTH (citta')", "QTH (city)"), cqQth, sizeof(cqQth), true); break;
         case S_RIG: startEdit("Rig", cqRig, sizeof(cqRig), true); break;
         case S_ANT: startEdit("Antenna", cqAnt, sizeof(cqAnt), true); break;
-        case S_PWR: startEdit("Potenza (es. 5W)", cqPwr, sizeof(cqPwr), true); break;
+        case S_PWR: startEdit(T("Potenza (es. 5W)", "Power (e.g. 5W)"), cqPwr, sizeof(cqPwr), true); break;
         case S_CONNECT:
             if (icom705::busy()) radioDisconnect();
             else { ::saveConfigToSD(); if (cwaSrc != 0) { cwaSrc = 0; applySource(); } radioConnect(); }
@@ -2393,7 +2394,7 @@ void enter() {
     if (cwaSrc == 0 && ::radioType == RT_IC705 && ::engState == ENG_OFF) {
         if (icom705::busy() && !icom705::g_cfg.audio) {
             // collegata dalla suite senza audio: si riapre con l'audio (all'uscita resta collegata)
-            busyMsg("Riapro la 705 con l'audio...", TFT_YELLOW);
+            busyMsg(T("Riapro la 705 con l'audio...", "Reopening the 705 with audio..."), TFT_YELLOW);
             icom705::stop();
             uint32_t t0 = millis();
             while (icom705::busy() && millis() - t0 < 5000) delay(20);
@@ -2401,7 +2402,7 @@ void enter() {
         } else if (icom705::busy()) {
             openedHere = false;                // gia' collegata con l'audio
         } else if (cwaAutoConn && radioCfg.user[0]) {
-            busyMsg("Collegamento alla radio...", TFT_YELLOW);
+            busyMsg(T("Collegamento alla radio...", "Connecting to the radio..."), TFT_YELLOW);
             radioConnect();
         }
         lastPollMs = lastPitchMs = millis();
@@ -2455,7 +2456,7 @@ void tick() {
     if (k > 0 && !txMuted()) addRx(t, k);
     txPump();
     ctxUpdate();
-    if (txArmed && !icom705::ready()) { txArmed = false; bkinSaved = -1; txAbort(true); notify("TX disabilitata: radio scollegata", TFT_RED); }
+    if (txArmed && !icom705::ready()) { txArmed = false; bkinSaved = -1; txAbort(true); notify(T("TX disabilitata: radio scollegata", "TX disabled: radio disconnected"), TFT_RED); }
 
     // ---- schermate
     static uint32_t lastDraw = 0;

@@ -4068,20 +4068,20 @@ void drawClusterEdit() {
 
     SCR.setCursor(10, 28);
     SCR.setTextColor(clEditField == 0 ? TFT_GREEN : TFT_WHITE, TFT_BLACK);
-    SCR.print("Indirizzo (host):");
+    SCR.print(T("Indirizzo (host):", "Address (host):"));
     SCR.setCursor(10, 40);
     SCR.printf("%s%s ", clHost, clEditField == 0 ? "_" : "");
 
     SCR.setCursor(10, 62);
     SCR.setTextColor(clEditField == 1 ? TFT_GREEN : TFT_WHITE, TFT_BLACK);
-    SCR.print("Porta:");
+    SCR.print(T("Porta:", "Port:"));
     SCR.setCursor(10, 74);
     SCR.printf("%d%s ", clPort, clEditField == 1 ? "_" : "");
 
     SCR.setCursor(10, 98);
     SCR.setTextColor(TFT_DARKGREY, TFT_BLACK);
-    SCR.print("Per il login usa il tuo nominativo");
-    drawHint("INVIO campo/fine | DEL cancella | ESC");
+    SCR.print(T("Per il login usa il tuo nominativo", "Your callsign is used for login"));
+    drawHint(T("INVIO campo/fine | DEL cancella | ESC", "ENTER field/done | DEL delete | ESC"));
 }
 
 void handleClusterEditInput() {
@@ -4133,23 +4133,23 @@ static void clusterStop() {
 
 void clusterStart() {
     if (clConnected) return;
-    if (strlen(opCallsign) == 0) { clShow("Imposta il nominativo nel Log Setup", TFT_RED); return; }
+    if (strlen(opCallsign) == 0) { clShow(T("Imposta il nominativo nel Log Setup", "Set your callsign in Log Setup"), TFT_RED); return; }
     bgSyncCancel();
     int wr = wifiConnectBest(clShow);
     if (wr < 0) {
         clusterStop();
-        if (wr == -1) clShow("Nessuna rete: vedi Settaggi", TFT_RED);
-        else if (wr == -2) clShow("Annullato (R: riprova)", TFT_ORANGE);
-        else if (wr == -3) clShow("Nessuna rete nota (R: riprova)", TFT_RED);
-        else clShow("WiFi non connesso (R: riprova)", TFT_RED);
+        if (wr == -1) clShow(T("Nessuna rete: vedi Settaggi", "No network: see Settings"), TFT_RED);
+        else if (wr == -2) clShow(T("Annullato (R: riprova)", "Cancelled (R: retry)"), TFT_ORANGE);
+        else if (wr == -3) clShow(T("Nessuna rete nota (R: riprova)", "No known network (R: retry)"), TFT_RED);
+        else clShow(T("WiFi non connesso (R: riprova)", "WiFi not connected (R: retry)"), TFT_RED);
         return;
     }
     if (autoSyncTime) ntpStart();
 
-    clShow(String("Connessione a ") + clHost + "...", TFT_YELLOW);
+    clShow(String(T("Connessione a ", "Connecting to ")) + clHost + "...", TFT_YELLOW);
     if (!clClient.connect(clHost, clPort, 8000)) {
         clusterStop();
-        clShow("Cluster non raggiungibile (R)", TFT_RED);
+        clShow(T("Cluster non raggiungibile (R)", "Cluster unreachable (R)"), TFT_RED);
         return;
     }
     clSel = 0; clTop = 0;
@@ -4161,7 +4161,7 @@ void clusterStart() {
     clShTries = 0; clShGot = false;
     clConnected = true;
     clBackfill = false;
-    clShow("Connesso, login...", TFT_GREEN);
+    clShow(T("Connesso, login...", "Connected, login..."), TFT_GREEN);
 }
 
 // Banda -> indice in clBandNames (0 = fuori banda)
@@ -4301,7 +4301,7 @@ void clusterPump() {
         clClient.stop();
         WiFi.disconnect(true);
         WiFi.mode(WIFI_OFF);
-        clStatus = "Disconnesso (R: riconnetti)";
+        clStatus = T("Disconnesso (R: riconnetti)", "Disconnected (R: reconnect)");
         clStatusColor = TFT_RED;
         clDirty = true;
         return;
@@ -4318,7 +4318,7 @@ void clusterPump() {
         clShTries = 1; clShGot = false; clShMs = now;
         clBackfill = true;
         clBackfillUntil = now + 5000;
-        clStatus = "Connesso";
+        clStatus = T("Connesso", "Connected");
         clStatusColor = TFT_GREEN;
         clDirty = true;
     } else if (clStage == 2 && clShTries == 1 && !clShGot && now - clShMs > 7000) {
@@ -4417,7 +4417,7 @@ void drawCluster() {
 
     SCR.setCursor(3, 13);
     SCR.setTextColor(TFT_CYAN, TFT_BLACK);
-    SCR.printf("Banda: %s   Modo: %s", clBandNames[clBandFilter], clModeNames[clModeFilter]);
+    SCR.printf(T("Banda: %s   Modo: %s", "Band: %s   Mode: %s"), clBandNames[clBandFilter], clModeNames[clModeFilter]);
 
     int rh = clRowH();
     bool ageOk = clockSynced;
@@ -4449,7 +4449,7 @@ void drawCluster() {
     if (n == 0) {
         SCR.setCursor(3, 50);
         SCR.setTextColor(TFT_DARKGREY, TFT_BLACK);
-        SCR.print(clConnected ? "In attesa di spot..." : "Nessuno spot");
+        SCR.print(clConnected ? T("In attesa di spot...", "Waiting for spots...") : T("Nessuno spot", "No spots"));
     }
 
     if (clStatus.length() > 0) {
@@ -4458,7 +4458,7 @@ void drawCluster() {
         SCR.setTextColor(clStatusColor, TFT_BLACK);
         SCR.print(clStatus);
     }
-    drawHint(K_UP K_DN "  B banda  M modo  T sint. A apri INVIO log");
+    drawHint(T(K_UP K_DN "  B banda  M modo  T sint. A apri INVIO log", K_UP K_DN "  B band  M mode  T tune A open ENTER log"));
     if (extEnabled) drawClusterExt();
 }
 
@@ -4488,7 +4488,7 @@ void drawClusterExt() {
     extLcd.setTextSize(2);
     extLcd.setTextColor(TFT_CYAN, TFT_BLACK);
     extLcd.setCursor(4, 26);
-    extLcd.printf("Banda:%s  Modo:%s", clBandNames[clBandFilter], clModeNames[clModeFilter]);
+    extLcd.printf(T("Banda:%s  Modo:%s", "Band:%s  Mode:%s"), clBandNames[clBandFilter], clModeNames[clModeFilter]);
 
     // Elenco spot: 12 righe da 16 px, da y=50 a y=50+192=242
     const int ROW = 16, ROWS_EXT = 11;
@@ -4522,7 +4522,7 @@ void drawClusterExt() {
         extLcd.setTextSize(2);
         extLcd.setTextColor(TFT_DARKGREY, TFT_BLACK);
         extLcd.setCursor(10, 100);
-        extLcd.print(clConnected ? "In attesa di spot..." : "Nessuno spot");
+        extLcd.print(clConnected ? T("In attesa di spot...", "Waiting for spots...") : T("Nessuno spot", "No spots"));
     }
 
     // Stato in basso
@@ -4559,18 +4559,18 @@ void handleClusterInput() {
 #if FEAT_SAT
     else if (kb.isKeyPressed('t') || kb.isKeyPressed('T')) {
         if (n == 0) return;
-        if (!radioTuneAvailable()) { clShow("Collega prima la radio (Settaggi Radio)", TFT_ORANGE); return; }
+        if (!radioTuneAvailable()) { clShow(T("Collega prima la radio (Settaggi Radio)", "Connect the radio first (Radio settings)"), TFT_ORANGE); return; }
         const Spot& sp = spots[idx[clSel]];
         uint32_t hz = (uint32_t)((sp.khz10 + 5) / 10) * 1000UL;
         const char* mstr = sp.mcat == 1 ? "CW" : (sp.mcat == 2 ? "SSB" : "DIGI");
         radioTuneTo(hz, mstr);
-        clShow("Radio sintonizzata", TFT_GREEN);
+        clShow(T("Radio sintonizzata", "Radio tuned"), TFT_GREEN);
         needsRedraw = true;
     }
     else if (kb.isKeyPressed('a') || kb.isKeyPressed('A')) {
         if (n == 0) return;
-        if (!radioTuneAvailable()) { clShow("Collega prima la radio (Settaggi Radio)", TFT_ORANGE); return; }
-        if (!logSessionActive) { clShow("Avvia prima il Log (Log Setup)", TFT_ORANGE); return; }
+        if (!radioTuneAvailable()) { clShow(T("Collega prima la radio (Settaggi Radio)", "Connect the radio first (Radio settings)"), TFT_ORANGE); return; }
+        if (!logSessionActive) { clShow(T("Avvia prima il Log (Log Setup)", "Start the Log first (Log Setup)"), TFT_ORANGE); return; }
         const Spot& sp = spots[idx[clSel]];
         uint32_t hz = (uint32_t)((sp.khz10 + 5) / 10) * 1000UL;
         const char* mstr = sp.mcat == 1 ? "CW" : (sp.mcat == 2 ? "SSB" : "DIGI");
@@ -4589,7 +4589,7 @@ void handleClusterInput() {
 #endif
     else if (kb.isKeyPressed(KEY_ENTER)) {
         if (n == 0) return;
-        if (!logSessionActive) { clShow("Avvia prima il Log (Log Setup)", TFT_ORANGE); return; }
+        if (!logSessionActive) { clShow(T("Avvia prima il Log (Log Setup)", "Start the Log first (Log Setup)"), TFT_ORANGE); return; }
         const Spot& sp = spots[idx[clSel]];
         memset(logCallsign, 0, sizeof(logCallsign));
         strncpy(logCallsign, sp.call, 14);
@@ -4947,10 +4947,10 @@ void potaRefresh() {
         int wr = wifiConnectBest(pShow);
         if (wr < 0) {
             potaStop();
-            if (wr == -1) pShow("Nessuna rete: vedi Settaggi", TFT_RED);
-            else if (wr == -2) pShow("Annullato (R: riprova)", TFT_ORANGE);
-            else if (wr == -3) pShow("Nessuna rete nota (R: riprova)", TFT_RED);
-            else pShow("WiFi non connesso (R: riprova)", TFT_RED);
+            if (wr == -1) pShow(T("Nessuna rete: vedi Settaggi", "No network: see Settings"), TFT_RED);
+            else if (wr == -2) pShow(T("Annullato (R: riprova)", "Cancelled (R: retry)"), TFT_ORANGE);
+            else if (wr == -3) pShow(T("Nessuna rete nota (R: riprova)", "No known network (R: retry)"), TFT_RED);
+            else pShow(T("WiFi non connesso (R: riprova)", "WiFi not connected (R: retry)"), TFT_RED);
             return;
         }
         if (autoSyncTime) ntpStart();
@@ -4960,11 +4960,11 @@ void potaRefresh() {
     int tmpN = 0;
     if (tmp) { pDst = tmp; pDstN = &tmpN; }
     else { pspotCount = 0; pSel = 0; pTop = 0; }
-    pShow("Scarico spot POTA...", TFT_YELLOW);
+    pShow(T("Scarico spot POTA...", "Downloading POTA spots..."), TFT_YELLOW);
     int a = pFetch(POTA_URL, 0, false);
     int b = -1;
     if (a != -2) {
-        pShow("Scarico spot SOTA...", TFT_YELLOW);
+        pShow(T("Scarico spot SOTA...", "Downloading SOTA spots..."), TFT_YELLOW);
         b = pFetch(SOTA_URL, 1, false);
     }
     pDst = pspots; pDstN = &pspotCount;
@@ -4980,11 +4980,11 @@ void potaRefresh() {
     }
     if (a >= 0 || b >= 0) { spotLastFetch = millis() | 1; spotOkMillis = millis() | 1; }
     char msg[48];
-    if (a == -2 || b == -2) pShow("Annullato (R: riprova)", TFT_ORANGE);
-    else if (a < 0 && b < 0) { snprintf(msg, sizeof(msg), "Errore rete %d/%d heap:%u", a, b, (unsigned)ESP.getFreeHeap()); pShow(msg, TFT_RED); }
-    else if (a < 0) { snprintf(msg, sizeof(msg), "POTA non disponibile, SOTA %d", b); pShow(msg, TFT_ORANGE); }
-    else if (b < 0) { snprintf(msg, sizeof(msg), "POTA %d, SOTA non disponibile", a); pShow(msg, TFT_ORANGE); }
-    else { snprintf(msg, sizeof(msg), "POTA %d   SOTA %d   (R aggiorna)", a, b); pShow(msg, TFT_GREEN); }
+    if (a == -2 || b == -2) pShow(T("Annullato (R: riprova)", "Cancelled (R: retry)"), TFT_ORANGE);
+    else if (a < 0 && b < 0) { snprintf(msg, sizeof(msg), T("Errore rete %d/%d heap:%u", "Network error %d/%d heap:%u"), a, b, (unsigned)ESP.getFreeHeap()); pShow(msg, TFT_RED); }
+    else if (a < 0) { snprintf(msg, sizeof(msg), T("POTA non disponibile, SOTA %d", "POTA unavailable, SOTA %d"), b); pShow(msg, TFT_ORANGE); }
+    else if (b < 0) { snprintf(msg, sizeof(msg), T("POTA %d, SOTA non disponibile", "POTA %d, SOTA unavailable"), a); pShow(msg, TFT_ORANGE); }
+    else { snprintf(msg, sizeof(msg), T("POTA %d   SOTA %d   (R aggiorna)", "POTA %d   SOTA %d   (R refresh)"), a, b); pShow(msg, TFT_GREEN); }
 }
 
 // con la schermata POTA aperta e il WiFi collegato, riscarica da sola ogni "autoSpotMin" minuti (in background)
@@ -4999,7 +4999,7 @@ void potaAutoTick() {
             pBgFetch = false;
             spotLastFetch = millis() | 1;
             char msg[48];
-            snprintf(msg, sizeof(msg), "Aggiornato: POTA/SOTA %d, DX %d", pspotCount, spotCount);
+            snprintf(msg, sizeof(msg), T("Aggiornato: POTA/SOTA %d, DX %d", "Updated: POTA/SOTA %d, DX %d"), pspotCount, spotCount);
             pStatus = msg;
             pStatusColor = TFT_GREEN;
             needsRedraw = true;
@@ -5008,7 +5008,7 @@ void potaAutoTick() {
     }
     if (autoSpotMin <= 0 || spotLastFetch == 0 || WiFi.status() != WL_CONNECTED) return;
     if (now - spotLastFetch < (unsigned long)autoSpotMin * 60000UL) return;
-    if (spotFetchStart()) { pBgFetch = true; pShow("Aggiornamento in background...", TFT_YELLOW); }
+    if (spotFetchStart()) { pBgFetch = true; pShow(T("Aggiornamento in background...", "Updating in background..."), TFT_YELLOW); }
 }
 
 static int pBuildView(int* idx) {
@@ -5040,10 +5040,10 @@ void drawPota() {
     SCR.setTextColor(TFT_WHITE, TFT_BLACK);
     SCR.printf("  %d/%d", n, pspotCount);
 
-    static const char* const srcNames[3] = {"TUTTE", "POTA", "SOTA"};
+    static const char* const srcNames[3] = {T("TUTTE", "ALL"), "POTA", "SOTA"};
     SCR.setCursor(3, 13);
     SCR.setTextColor(TFT_CYAN, TFT_BLACK);
-    SCR.printf("Fonte:%s Banda:%s Modo:%s", srcNames[pSrc], clBandNames[pBand], clModeNames[pMode]);
+    SCR.printf(T("Fonte:%s Banda:%s Modo:%s", "Src:%s Band:%s Mode:%s"), srcNames[pSrc], clBandNames[pBand], clModeNames[pMode]);
 
     for (int r = 0; r < rows; r++) {
         int k = pTop + r;
@@ -5075,7 +5075,7 @@ void drawPota() {
     if (n == 0) {
         SCR.setCursor(3, 50);
         SCR.setTextColor(TFT_DARKGREY, TFT_BLACK);
-        SCR.print(pspotCount > 0 ? "Nessuno spot con questi filtri" : "Nessuno spot (R per scaricare)");
+        SCR.print(pspotCount > 0 ? T("Nessuno spot con questi filtri", "No spots with these filters") : T("Nessuno spot (R per scaricare)", "No spots (R to download)"));
     } else {
         const PSpot& sp = pspots[idx[pSel]];
         char l1[48];
@@ -5092,7 +5092,7 @@ void drawPota() {
         SCR.setTextColor(pStatusColor, TFT_BLACK);
         SCR.print(pStatus);
     }
-    drawHint(K_UP K_DN " B banda M modo S fonte R agg. INVIO");
+    drawHint(T(K_UP K_DN " B banda M modo S fonte R agg. INVIO", K_UP K_DN " B band M mode S src R refr. ENTER"));
 }
 
 void handlePotaInput() {
@@ -5116,18 +5116,18 @@ void handlePotaInput() {
 #if FEAT_SAT
     else if (kb.isKeyPressed('t') || kb.isKeyPressed('T')) {
         if (n == 0) return;
-        if (!radioTuneAvailable()) { pShow("Collega prima la radio (Settaggi Radio)", TFT_ORANGE); return; }
+        if (!radioTuneAvailable()) { pShow(T("Collega prima la radio (Settaggi Radio)", "Connect the radio first (Radio settings)"), TFT_ORANGE); return; }
         const PSpot& sp = pspots[idx[pSel]];
         uint32_t hz = (uint32_t)((sp.khz10 + 5) / 10) * 1000UL;
         const char* mstr = sp.mcat == 1 ? "CW" : (sp.mcat == 2 ? "SSB" : "DIGI");
         radioTuneTo(hz, mstr);
-        pShow("Radio sintonizzata", TFT_GREEN);
+        pShow(T("Radio sintonizzata", "Radio tuned"), TFT_GREEN);
         needsRedraw = true;
     }
     else if (kb.isKeyPressed('a') || kb.isKeyPressed('A')) {
         if (n == 0) return;
-        if (!radioTuneAvailable()) { pShow("Collega prima la radio (Settaggi Radio)", TFT_ORANGE); return; }
-        if (!logSessionActive) { pShow("Avvia prima il Log (Log Setup)", TFT_ORANGE); return; }
+        if (!radioTuneAvailable()) { pShow(T("Collega prima la radio (Settaggi Radio)", "Connect the radio first (Radio settings)"), TFT_ORANGE); return; }
+        if (!logSessionActive) { pShow(T("Avvia prima il Log (Log Setup)", "Start the Log first (Log Setup)"), TFT_ORANGE); return; }
         const PSpot& sp = pspots[idx[pSel]];
         uint32_t hz = (uint32_t)((sp.khz10 + 5) / 10) * 1000UL;
         const char* mstr = sp.mcat == 1 ? "CW" : (sp.mcat == 2 ? "SSB" : "DIGI");
@@ -5146,7 +5146,7 @@ void handlePotaInput() {
 #endif
     else if (kb.isKeyPressed(KEY_ENTER)) {
         if (n == 0) return;
-        if (!logSessionActive) { pShow("Avvia prima il Log (Log Setup)", TFT_ORANGE); return; }
+        if (!logSessionActive) { pShow(T("Avvia prima il Log (Log Setup)", "Start the Log first (Log Setup)"), TFT_ORANGE); return; }
         const PSpot& sp = pspots[idx[pSel]];
         memset(logCallsign, 0, sizeof(logCallsign));
         strncpy(logCallsign, sp.call, 14);
@@ -5167,9 +5167,9 @@ void handlePotaInput() {
 #if !FEAT_NET
 const char* splashStatus(uint16_t* col, bool* busy) {
     *busy = false;
-    if (!sdOk) { *col = TFT_RED; return "SD non trovata (FAT32) - R: riprova"; }
+    if (!sdOk) { *col = TFT_RED; return T("SD non trovata (FAT32) - R: riprova", "SD not found (FAT32) - R: retry"); }
     *col = TFT_LIGHTGREY;
-    return "Pronto";
+    return T("Pronto", "Ready");
 }
 #endif
 
@@ -5628,9 +5628,9 @@ void drawPasses() {
     SCR.setTextSize(1);
     SCR.setCursor(3, 3);
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-    SCR.print("PASSAGGI");
+    SCR.print(T("PASSAGGI", "PASSES"));
     SCR.setTextColor(TFT_CYAN, TFT_BLACK);
-    SCR.printf("  %s el>%d %s", passFavOnly ? "preferiti" : "tutti", minElev, timeLocal ? "locale" : "UTC");
+    SCR.printf("  %s el>%d %s", passFavOnly ? T("preferiti", "favourites") : T("tutti", "all"), minElev, timeLocal ? T("locale", "local") : "UTC");
     // Prossimo AOS (banner lampeggiante se imminente)
     {
         uint32_t nn = nowEpoch();
@@ -5643,7 +5643,7 @@ void drawPasses() {
         if (nxt) {
             long dt = (long)nxt->aos - (long)nn;
             char d[12]; fmtDur(dt, d, sizeof(d));
-            char b[40]; snprintf(b, sizeof(b), "Prossimo: %-7.7s in %s", sats[nxt->sat].name, d);
+            char b[40]; snprintf(b, sizeof(b), T("Prossimo: %-7.7s in %s", "Next: %-7.7s in %s"), sats[nxt->sat].name, d);
             bool imm = dt < 60;
             bool blink = imm && ((millis() / 500) & 1);
             SCR.setTextSize(1);
@@ -5655,27 +5655,27 @@ void drawPasses() {
     }
 
     const char* problem = nullptr;
-    if (!clockSet) problem = "Ora non impostata: vedi Settaggi";
-    else if (!qthOk) problem = "Locatore mancante: vedi Settaggi";
+    if (!clockSet) problem = T("Ora non impostata: vedi Settaggi", "Time not set: see Settings");
+    else if (!qthOk) problem = T("Locatore mancante: vedi Settaggi", "Locator missing: see Settings");
     else {
         int withTle = 0;
         for (int i = 0; i < nSats; i++) if (sats[i].hasTle) withTle++;
-        if (withTle == 0) problem = "Nessun TLE: Settaggi > Aggiorna dati";
+        if (withTle == 0) problem = T("Nessun TLE: Settaggi > Aggiorna dati", "No TLE: Settings > Update data");
     }
     if (problem) {
         SCR.setTextColor(TFT_RED, TFT_BLACK);
         printFit(-1, 50, 1.25f, 234, problem);
-        drawHint("ESC indietro");
+        drawHint(T("ESC indietro", "ESC back"));
         return;
     }
     if (predRunning) {
         int pr = predProgress();
         SCR.setTextColor(TFT_WHITE, TFT_BLACK);
         SCR.setCursor(10, 46);
-        SCR.printf("Calcolo passaggi... %d%%", pr);
+        SCR.printf(T("Calcolo passaggi... %d%%", "Computing passes... %d%%"), pr);
         SCR.drawRect(10, 60, 220, 10, TFT_LIGHTGREY);
         SCR.fillRect(11, 61, 218 * pr / 100, 8, TFT_GREEN);
-        drawHint("ESC indietro");
+        drawHint(T("ESC indietro", "ESC back"));
         return;
     }
 
@@ -5710,18 +5710,18 @@ void drawPasses() {
     if (n == 0) {
         SCR.setTextColor(TFT_DARKGREY, TFT_BLACK);
         SCR.setCursor(10, 50);
-        SCR.print(predValid ? "Nessun passaggio nelle prossime 24 h" : "R = calcola i passaggi");
+        SCR.print(predValid ? T("Nessun passaggio nelle prossime 24 h", "No passes in the next 24 h") : T("R = calcola i passaggi", "R = compute passes"));
     } else {
         const Pass& p = passes[idx[passSel]];
         char b[48];
         if (p.aos > now) {
             char d[12];
             fmtDur((long)(p.aos - now), d, sizeof(d));
-            snprintf(b, sizeof(b), "%s tra %s, max %d gradi alle ", sats[p.sat].name, d, (int)(p.maxEl + 0.5f));
+            snprintf(b, sizeof(b), T("%s tra %s, max %d gradi alle ", "%s in %s, max %d deg at "), sats[p.sat].name, d, (int)(p.maxEl + 0.5f));
         } else {
             char d[12];
             fmtDur((long)(p.los - now), d, sizeof(d));
-            snprintf(b, sizeof(b), "%s in vista, LOS tra %s  ", sats[p.sat].name, d);
+            snprintf(b, sizeof(b), T("%s in vista, LOS tra %s  ", "%s in view, LOS in %s  "), sats[p.sat].name, d);
         }
         char tc[8];
         fmtHM(p.tca, tc, sizeof(tc));
@@ -5730,8 +5730,8 @@ void drawPasses() {
         SCR.setCursor(3, 101);
         SCR.print(b);
     }
-    if (rotorPaired) drawHint(K_UP K_DN " INVIO segui+invia rotore  F pref.  R ricalc.");
-    else drawHint(K_UP K_DN " INVIO segui  F preferiti  R ricalc.");
+    if (rotorPaired) drawHint(T(K_UP K_DN " INVIO segui+invia rotore  F pref.  R ricalc.", K_UP K_DN " ENTER track+send rotor  F fav.  R recomp."));
+    else drawHint(T(K_UP K_DN " INVIO segui  F preferiti  R ricalc.", K_UP K_DN " ENTER track  F favourites  R recomp."));
 }
 
 void handlePassesInput() {
@@ -5753,7 +5753,7 @@ void handlePassesInput() {
 // =====================================================================
 //  SCHERMATA SATELLITI (elenco, preferiti, eta' del TLE)
 // =====================================================================
-static const char* xpTypeName(uint8_t t) { return t == XP_FM ? "FM" : (t == XP_LIN ? "SSB/CW" : "SSB/CW n.i."); }
+static const char* xpTypeName(uint8_t t) { return t == XP_FM ? "FM" : (t == XP_LIN ? "SSB/CW" : T("SSB/CW n.i.", "SSB/CW n.a.")); }
 
 static int firstXpOf(int si) {
     for (int i = 0; i < nXp; i++) if (xps[i].sat == si) return i;
@@ -5790,7 +5790,7 @@ void drawSatList() {
     SCR.setTextSize(1);
     SCR.setCursor(3, 3);
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-    SCR.printf("SATELLITI  %d", nSats);
+    SCR.printf(T("SATELLITI  %d", "SATELLITES  %d"), nSats);
     const int rows = 7;
     int svIdx[MAX_SATS];
     satBuildView(svIdx);
@@ -5810,7 +5810,7 @@ void drawSatList() {
         float a = tleAgeDays(si);
         if (!s.hasTle) strcpy(age, "no TLE");
         else if (a < 0) strcpy(age, "TLE ok");
-        else snprintf(age, sizeof(age), "TLE %dg", (int)(a + 0.5f));
+        else snprintf(age, sizeof(age), T("TLE %dg", "TLE %dd"), (int)(a + 0.5f));
         char line[48];
         snprintf(line, sizeof(line), "%c %-8.8s %-6.6s %s", s.fav ? '*' : ' ', s.name, xi >= 0 ? xpTypeName(xps[xi].type) : "?", age);
         SCR.setTextSize(1.25f);
@@ -5829,7 +5829,7 @@ void drawSatList() {
             SCR.printf("%.3f/%.3f %.30s", x.upLo / 1e6, x.dnLo / 1e6, x.note);
         }
     }
-    drawHint(K_UP K_DN " INVIO segui  SPAZIO preferito  ESC");
+    drawHint(T(K_UP K_DN " INVIO segui  SPAZIO preferito  ESC", K_UP K_DN " ENTER track  SPACE favourite  ESC"));
 }
 
 // ===== Display esterno: Lista Passaggi 320x240 =====
@@ -5839,19 +5839,19 @@ void drawPassesExt() {
     extLcd.fillRect(0, 0, 320, 26, 0x0841);
     extLcd.setTextSize(2);
     extLcd.setTextColor(TFT_YELLOW, 0x0841);
-    extLcd.setCursor(6, 5); extLcd.print("PASSAGGI");
+    extLcd.setCursor(6, 5); extLcd.print(T("PASSAGGI", "PASSES"));
     extLcd.setTextColor(TFT_CYAN, 0x0841);
     char hd[40];
-    snprintf(hd, sizeof(hd), "%s el>%d %s", passFavOnly ? "preferiti" : "tutti", minElev, timeLocal ? "loc" : "UTC");
+    snprintf(hd, sizeof(hd), "%s el>%d %s", passFavOnly ? T("preferiti", "favourites") : T("tutti", "all"), minElev, timeLocal ? "loc" : "UTC");
     extLcd.setCursor(132, 5); extLcd.print(hd);
 
     const char* problem = nullptr;
-    if (!clockSet) problem = "Ora non impostata";
-    else if (!qthOk) problem = "Locatore mancante";
+    if (!clockSet) problem = T("Ora non impostata", "Time not set");
+    else if (!qthOk) problem = T("Locatore mancante", "Locator missing");
     else {
         int withTle = 0;
         for (int i = 0; i < nSats; i++) if (sats[i].hasTle) withTle++;
-        if (withTle == 0) problem = "Nessun TLE: aggiorna i dati";
+        if (withTle == 0) problem = T("Nessun TLE: aggiorna i dati", "No TLE: update the data");
     }
     if (problem) {
         extLcd.setTextSize(2);
@@ -5863,7 +5863,7 @@ void drawPassesExt() {
         int pr = predProgress();
         extLcd.setTextSize(2);
         extLcd.setTextColor(TFT_WHITE, TFT_BLACK);
-        extLcd.setCursor(10, 60); extLcd.printf("Calcolo passaggi...%d%%", pr);
+        extLcd.setCursor(10, 60); extLcd.printf(T("Calcolo passaggi...%d%%", "Computing passes...%d%%"), pr);
         extLcd.drawRect(10, 90, 300, 16, TFT_LIGHTGREY);
         extLcd.fillRect(12, 92, 296 * pr / 100, 12, TFT_GREEN);
         return;
@@ -5881,7 +5881,7 @@ void drawPassesExt() {
     // Intestazione colonne
     extLcd.setTextSize(1);
     extLcd.setTextColor(TFT_DARKGREY, TFT_BLACK);
-    extLcd.setCursor(6, 30); extLcd.print("ORA   SATEL. EL DUR  AZ->AZ (min)");
+    extLcd.setCursor(6, 30); extLcd.print(T("ORA   SATEL. EL DUR  AZ->AZ (min)", "TIME  SATEL. EL DUR  AZ->AZ (min)"));
 
     for (int r = 0; r < ROWS; r++) {
         int k = passTop + r;
@@ -5905,7 +5905,7 @@ void drawPassesExt() {
     if (n == 0) {
         extLcd.setTextSize(2);
         extLcd.setTextColor(TFT_DARKGREY, TFT_BLACK);
-        extLcd.drawCentreString(predValid ? "Nessun passaggio 24h" : "R = calcola i passaggi", 160, 120);
+        extLcd.drawCentreString(predValid ? T("Nessun passaggio 24h", "No passes 24h") : T("R = calcola i passaggi", "R = compute passes"), 160, 120);
     }
 
     // Dettaglio del selezionato in basso
@@ -5917,10 +5917,10 @@ void drawPassesExt() {
         char b[48]; char d[12];
         if (p.aos > now) {
             fmtDur((long)(p.aos - now), d, sizeof(d));
-            snprintf(b, sizeof(b), "%s tra %s, max %d", sats[p.sat].name, d, (int)(p.maxEl + 0.5f));
+            snprintf(b, sizeof(b), T("%s tra %s, max %d", "%s in %s, max %d"), sats[p.sat].name, d, (int)(p.maxEl + 0.5f));
         } else {
             fmtDur((long)(p.los - now), d, sizeof(d));
-            snprintf(b, sizeof(b), "%s in vista, LOS tra %s", sats[p.sat].name, d);
+            snprintf(b, sizeof(b), T("%s in vista, LOS tra %s", "%s in view, LOS in %s"), sats[p.sat].name, d);
         }
         extLcd.setTextSize(1);
         extLcd.setTextColor(TFT_CYAN, TFT_BLACK);
@@ -5935,9 +5935,9 @@ void drawSatListExt() {
     extLcd.fillRect(0, 0, 320, 26, 0x0841);
     extLcd.setTextSize(2);
     extLcd.setTextColor(TFT_YELLOW, 0x0841);
-    extLcd.setCursor(6, 5); extLcd.printf("SATELLITI  %d", nSats);
+    extLcd.setCursor(6, 5); extLcd.printf(T("SATELLITI  %d", "SATELLITES  %d"), nSats);
     extLcd.setTextColor(TFT_DARKGREY, 0x0841);
-    extLcd.setCursor(240, 5); extLcd.print("*=pref.");
+    extLcd.setCursor(240, 5); extLcd.print(T("*=pref.", "*=fav."));
 
     const int ROWS = 10, ROWH = 18;   // 10 righe (non 11): con 11 l'ultima riga arrivava fino a y=240 e si
                                        // sovrapponeva al dettaglio transponder sotto, che risultava "tagliato"
@@ -5949,7 +5949,7 @@ void drawSatListExt() {
 
     extLcd.setTextSize(1);
     extLcd.setTextColor(TFT_DARKGREY, TFT_BLACK);
-    extLcd.setCursor(6, 30); extLcd.print("    NOME    TIPO        TLE");
+    extLcd.setCursor(6, 30); extLcd.print(T("    NOME    TIPO        TLE", "    NAME    TYPE        TLE"));
 
     for (int r = 0; r < ROWS; r++) {
         int k = satTop + r;
@@ -5963,7 +5963,7 @@ void drawSatListExt() {
         float a = tleAgeDays(si);
         if (!s.hasTle) strcpy(age, "no");
         else if (a < 0) strcpy(age, "ok");
-        else { int ag = (int)(a + 0.5f); if (ag > 99) ag = 99; snprintf(age, sizeof(age), "%dg", ag); }
+        else { int ag = (int)(a + 0.5f); if (ag > 99) ag = 99; snprintf(age, sizeof(age), T("%dg", "%dd"), ag); }
         uint16_t fg = sel ? TFT_BLACK : (!s.hasTle || a > 7 ? TFT_ORANGE : (s.fav ? TFT_YELLOW : TFT_WHITE));
         uint16_t bg = sel ? TFT_GREEN : TFT_BLACK;
         if (sel) extLcd.fillRect(0, y - 2, 320, ROWH, TFT_GREEN);
@@ -6183,7 +6183,7 @@ void enterTracking(int satIdx, AppState back) {
     SCR.fillScreen(TFT_BLACK);
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
     SCR.setCursor(10, 60);
-    SCR.print("Calcolo del passaggio...");
+    SCR.print(T("Calcolo del passaggio...", "Computing the pass..."));
     trkComputeTrack();
 
     // Rotore: se agganciato, verifica se la base e' orientata per QUESTO passaggio
@@ -6211,8 +6211,8 @@ void enterTracking(int satIdx, AppState back) {
     // Base gia' orientata per questo passaggio (o rotore non agganciato): si invia subito,
     // senza dover passare per la schermata ROTORE e premere T a mano.
     if (rotorPaired && trkPassOk) {
-        if (rotorSendPass()) radioSetMsg("Passaggio inviato al rotore (autonomo)", TFT_GREEN);
-        else radioSetMsg("Rotore: invio al passaggio non riuscito", TFT_RED);
+        if (rotorSendPass()) radioSetMsg(T("Passaggio inviato al rotore (autonomo)", "Pass sent to the rotor (autonomous)"), TFT_GREEN);
+        else radioSetMsg(T("Rotore: invio al passaggio non riuscito", "Rotor: sending the pass failed"), TFT_RED);
     }
 
     currentAppState = APP_TRACK;
@@ -6289,11 +6289,11 @@ static void trkHintDraw(bool force) {
         SCR.print(radioMsg);
         return;
     }
-    if (trkPage == 1) drawHint("TAB tracking   R ricalcola   ESC");
-    else if (engState == ENG_OFF) drawHint("R radio " K_UP K_DN " transp. " K_LF K_RT " sint. TAB ESC");
-    else if (!lin) drawHint("R sgancia radio  " K_UP K_DN " transp.  TAB  ESC");
-    else if (!linLocked) drawHint("INVIO aggancia  M SSB/CW  R sgancia");
-    else drawHint("INVIO ricerca " K_LF K_RT " fine M modo R sgancia");
+    if (trkPage == 1) drawHint(T("TAB tracking   R ricalcola   ESC", "TAB tracking   R recompute   ESC"));
+    else if (engState == ENG_OFF) drawHint(T("R radio " K_UP K_DN " transp. " K_LF K_RT " sint. TAB ESC", "R radio " K_UP K_DN " transp. " K_LF K_RT " tune TAB ESC"));
+    else if (!lin) drawHint(T("R sgancia radio  " K_UP K_DN " transp.  TAB  ESC", "R release radio  " K_UP K_DN " transp.  TAB  ESC"));
+    else if (!linLocked) drawHint(T("INVIO aggancia  M SSB/CW  R sgancia", "ENTER lock  M SSB/CW  R release"));
+    else drawHint(T("INVIO ricerca " K_LF K_RT " fine M modo R sgancia", "ENTER search " K_LF K_RT " fine M mode R release"));
 }
 
 void drawTracking(bool full) {
@@ -6352,7 +6352,7 @@ void drawTracking(bool full) {
     if (!have) {
         SCR.fillRect(0, 14, 240, 108, TFT_BLACK);
         SCR.setTextColor(TFT_RED, TFT_BLACK);
-        const char* why = !clockSet ? "Ora non impostata" : (!qthOk ? "Locatore mancante" : (!s.hasTle ? "Manca il TLE: aggiorna i dati" : "Satellite non calcolabile"));
+        const char* why = !clockSet ? T("Ora non impostata", "Time not set") : (!qthOk ? T("Locatore mancante", "Locator missing") : (!s.hasTle ? T("Manca il TLE: aggiorna i dati", "TLE missing: update the data") : T("Satellite non calcolabile", "Satellite cannot be computed")));
         printFit(-1, 56, 1.25f, 234, why);
         return;
     }
@@ -6372,11 +6372,11 @@ void drawTracking(bool full) {
             snprintf(b, sizeof(b), "AOS %s  az %3d %s", h1, (int)trkPass.aosAz, compass(trkPass.aosAz)); line(TFT_CYAN, b);
             snprintf(b, sizeof(b), "MAX %s  el %d", h2, (int)(trkPass.maxEl + 0.5f)); line(TFT_YELLOW, b);
             snprintf(b, sizeof(b), "LOS %s  az %3d %s", h3, (int)trkPass.losAz, compass(trkPass.losAz)); line(TFT_CYAN, b);
-            snprintf(b, sizeof(b), "Durata %d min (%s)", (int)((trkPass.los - trkPass.aos + 30) / 60), timeLocal ? "ora locale" : "UTC"); line(TFT_WHITE, b);
-        } else line(TFT_ORANGE, "Nessun passaggio nelle prossime 24 h");
-        snprintf(b, sizeof(b), "Sotto il sat: %.1f %.1f  %d km", L.lat, L.lon, (int)L.alt); line(TFT_WHITE, b);
+            snprintf(b, sizeof(b), T("Durata %d min (%s)", "Length %d min (%s)"), (int)((trkPass.los - trkPass.aos + 30) / 60), timeLocal ? T("ora locale", "local time") : "UTC"); line(TFT_WHITE, b);
+        } else line(TFT_ORANGE, T("Nessun passaggio nelle prossime 24 h", "No passes in the next 24 h"));
+        snprintf(b, sizeof(b), T("Sotto il sat: %.1f %.1f  %d km", "Sub-sat point: %.1f %.1f  %d km"), L.lat, L.lon, (int)L.alt); line(TFT_WHITE, b);
         float a = tleAgeDays(trkSat);
-        snprintf(b, sizeof(b), "NORAD %lu  TLE di %.1f giorni", (unsigned long)s.norad, a);
+        snprintf(b, sizeof(b), T("NORAD %lu  TLE di %.1f giorni", "NORAD %lu  TLE %.1f days old"), (unsigned long)s.norad, a);
         line(a > 7 ? TFT_ORANGE : TFT_WHITE, b);
         if (xi >= 0 && xps[xi].note[0]) line(TFT_LIGHTGREY, xps[xi].note);
         return;
@@ -6403,10 +6403,10 @@ void drawTracking(bool full) {
     tg->setCursor(ox + 2, oy + 48);
     if (trkPassOk) {
         char d[12];
-        if (now < trkPass.aos) { fmtDur((long)(trkPass.aos - now), d, sizeof(d)); tg->setTextColor(TFT_CYAN); snprintf(b, sizeof(b), "AOS tra %s max%d", d, (int)(trkPass.maxEl + 0.5f)); }
-        else { fmtDur((long)(trkPass.los - now), d, sizeof(d)); tg->setTextColor(TFT_GREEN); snprintf(b, sizeof(b), "LOS tra %s", d); }
+        if (now < trkPass.aos) { fmtDur((long)(trkPass.aos - now), d, sizeof(d)); tg->setTextColor(TFT_CYAN); snprintf(b, sizeof(b), T("AOS tra %s max%d", "AOS in %s max%d"), d, (int)(trkPass.maxEl + 0.5f)); }
+        else { fmtDur((long)(trkPass.los - now), d, sizeof(d)); tg->setTextColor(TFT_GREEN); snprintf(b, sizeof(b), T("LOS tra %s", "LOS in %s"), d); }
         tg->print(b);
-    } else { tg->setTextColor(TFT_ORANGE); tg->print("Nessun passaggio 24h"); }
+    } else { tg->setTextColor(TFT_ORANGE); tg->print(T("Nessun passaggio 24h", "No passes 24h")); }
 
     if (xi >= 0) {
         const Xpdr& x = xps[xi];
@@ -6434,17 +6434,17 @@ void drawTracking(bool full) {
         tg->printf("Dop %+.1f/%+.1fk", dRx / 1000.0, dTx / 1000.0);
         tg->setCursor(ox + 2, oy + 99);
         if (x.type == XP_FM) {
-            if (x.tone10) tg->printf("FM tono %.1f Hz", x.tone10 / 10.0);
-            else tg->print("FM senza tono");
+            if (x.tone10) tg->printf(T("FM tono %.1f Hz", "FM tone %.1f Hz"), x.tone10 / 10.0);
+            else tg->print(T("FM senza tono", "FM no tone"));
         } else if (scan && !scanInBand) {
             tg->setTextColor(TFT_RED);
-            tg->print("FUORI BANDA");
+            tg->print(T("FUORI BANDA", "OUT OF BAND"));
         } else if (scan) {
             tg->setTextColor(TFT_ORANGE);
-            tg->printf("RICERCA %.3f", dnSat / 1e6);
+            tg->printf(T("RICERCA %.3f", "SEARCH %.3f"), dnSat / 1e6);
         } else if (eng) {
             tg->setTextColor(TFT_GREEN);
-            tg->printf("AGGANC. %.3f", dnSat / 1e6);
+            tg->printf(T("AGGANC. %.3f", "LOCKED %.3f"), dnSat / 1e6);
         } else {
             tg->printf("%s sat %.3f", x.type == XP_LIN ? "INV" : "N.I.", dnSat / 1e6);
         }
@@ -6508,7 +6508,7 @@ void drawTrackingExt(bool full) {
         extLcd.fillRect(0, 22, 320, 218, TFT_BLACK);
         extLcd.setTextSize(2);
         extLcd.setTextColor(TFT_RED, TFT_BLACK);
-        const char* why = !clockSet ? "Ora non impostata" : (!qthOk ? "Locatore mancante" : (!s.hasTle ? "Manca il TLE: aggiorna i dati" : "Satellite non calcolabile"));
+        const char* why = !clockSet ? T("Ora non impostata", "Time not set") : (!qthOk ? T("Locatore mancante", "Locator missing") : (!s.hasTle ? T("Manca il TLE: aggiorna i dati", "TLE missing: update the data") : T("Satellite non calcolabile", "Satellite cannot be computed")));
         extLcd.drawCentreString(why, 160, 110);
         return;
     }
@@ -6530,11 +6530,11 @@ void drawTrackingExt(bool full) {
             snprintf(b, sizeof(b), "AOS %s  az %3d %s", h1, (int)trkPass.aosAz, compass(trkPass.aosAz)); line(TFT_CYAN, b);
             snprintf(b, sizeof(b), "MAX %s  el %d", h2, (int)(trkPass.maxEl + 0.5f)); line(TFT_YELLOW, b);
             snprintf(b, sizeof(b), "LOS %s  az %3d %s", h3, (int)trkPass.losAz, compass(trkPass.losAz)); line(TFT_CYAN, b);
-            snprintf(b, sizeof(b), "Durata %d min (%s)", (int)((trkPass.los - trkPass.aos + 30) / 60), timeLocal ? "ora locale" : "UTC"); line(TFT_WHITE, b);
-        } else line(TFT_ORANGE, "Nessun passaggio nelle prossime 24 h");
-        snprintf(b, sizeof(b), "Sotto il sat: %.1f %.1f  %d km", L.lat, L.lon, (int)L.alt); line(TFT_WHITE, b);
+            snprintf(b, sizeof(b), T("Durata %d min (%s)", "Length %d min (%s)"), (int)((trkPass.los - trkPass.aos + 30) / 60), timeLocal ? T("ora locale", "local time") : "UTC"); line(TFT_WHITE, b);
+        } else line(TFT_ORANGE, T("Nessun passaggio nelle prossime 24 h", "No passes in the next 24 h"));
+        snprintf(b, sizeof(b), T("Sotto il sat: %.1f %.1f  %d km", "Sub-sat point: %.1f %.1f  %d km"), L.lat, L.lon, (int)L.alt); line(TFT_WHITE, b);
         float a = tleAgeDays(trkSat);
-        snprintf(b, sizeof(b), "NORAD %lu  TLE %.1fg", (unsigned long)s.norad, a);
+        snprintf(b, sizeof(b), T("NORAD %lu  TLE %.1fg", "NORAD %lu  TLE %.1fd"), (unsigned long)s.norad, a);
         line(a > 7 ? TFT_ORANGE : TFT_WHITE, b);
         if (xi >= 0 && xps[xi].note[0]) {
             extLcd.setTextSize(1);
@@ -6594,7 +6594,7 @@ void drawTrackingExt(bool full) {
         extLcd.setTextSize(1);
         extLcd.setTextColor(rotorPassSent ? TFT_GREEN : rCol, TFT_BLACK);
         extLcd.setCursor(rx, 160);
-        extLcd.print(rotorPassSent ? "Rotore: passaggio autonomo" : (!rLinked ? "Rotore: LINK PERSO" : (rThis ? "Rotore: AGGANCIATO" : "Rotore: in attesa")));
+        extLcd.print(rotorPassSent ? T("Rotore: passaggio autonomo", "Rotor: autonomous pass") : (!rLinked ? T("Rotore: LINK PERSO", "Rotor: LINK LOST") : (rThis ? T("Rotore: AGGANCIATO", "Rotor: LINKED") : T("Rotore: in attesa", "Rotor: waiting"))));
         if (rLinked) {
             extLcd.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
             extLcd.setCursor(rx, 170);
@@ -6636,14 +6636,14 @@ void drawTrackingExt(bool full) {
         if (x.type == XP_FM) {
             extLcd.setTextColor(TFT_WHITE, TFT_BLACK);
             extLcd.setCursor(4, 230);
-            if (x.tone10) extLcd.printf("FM  tono %.1f Hz", x.tone10 / 10.0);
-            else extLcd.print("FM senza tono");
+            if (x.tone10) extLcd.printf(T("FM  tono %.1f Hz", "FM  tone %.1f Hz"), x.tone10 / 10.0);
+            else extLcd.print(T("FM senza tono", "FM no tone"));
         } else if (scan && !scanInBand) {
-            extLcd.setTextColor(TFT_RED, TFT_BLACK); extLcd.setCursor(4, 230); extLcd.print("FUORI BANDA");
+            extLcd.setTextColor(TFT_RED, TFT_BLACK); extLcd.setCursor(4, 230); extLcd.print(T("FUORI BANDA", "OUT OF BAND"));
         } else if (scan) {
-            extLcd.setTextColor(TFT_ORANGE, TFT_BLACK); extLcd.setCursor(4, 230); extLcd.printf("Ricerca %.4f", dnSat / 1e6);
+            extLcd.setTextColor(TFT_ORANGE, TFT_BLACK); extLcd.setCursor(4, 230); extLcd.printf(T("Ricerca %.4f", "Search %.4f"), dnSat / 1e6);
         } else if (eng) {
-            extLcd.setTextColor(TFT_GREEN, TFT_BLACK); extLcd.setCursor(4, 230); extLcd.printf("Agganciato %s", linCw ? "CW" : "SSB");
+            extLcd.setTextColor(TFT_GREEN, TFT_BLACK); extLcd.setCursor(4, 230); extLcd.printf(T("Agganciato %s", "Locked %s"), linCw ? "CW" : "SSB");
         } else {
             extLcd.setTextColor(TFT_LIGHTGREY, TFT_BLACK); extLcd.setCursor(4, 230); extLcd.printf("%s satellite %.4f", x.type == XP_LIN ? "INV" : "N.I.", dnSat / 1e6);
         }
@@ -6688,13 +6688,13 @@ void handleTrackingInput() {
         return;
     }
     if (kb.isKeyPressed(KEY_ENTER) && lin && engState == ENG_ON) {
-        if (linLocked) { linLocked = false; radioSetMsg("Ricerca: usa il VFO della radio", TFT_ORANGE); }
+        if (linLocked) { linLocked = false; radioSetMsg(T("Ricerca: usa il VFO della radio", "Search: use the radio VFO"), TFT_ORANGE); }
         else if (rxReadOk && scanInBand) {
             trkDnSat = (uint32_t)lround(scanDnSat);           // da qui le frequenze le corregge il Cardputer
             lastSetRx = rxRead;
             linLocked = true;
-            radioSetMsg("Agganciato: non toccare il VFO", TFT_GREEN);
-        } else radioSetMsg("Fuori dal transponder: non aggancio", TFT_RED);
+            radioSetMsg(T("Agganciato: non toccare il VFO", "Locked: do not touch the VFO"), TFT_GREEN);
+        } else radioSetMsg(T("Fuori dal transponder: non aggancio", "Outside the transponder: no lock"), TFT_RED);
         drawTracking(false);
         return;
     }
@@ -6719,13 +6719,13 @@ void handleTrackingInput() {
     // durante un passaggio (vista polare + Doppler) - prima erano raggiungibili solo
     // dalla schermata dedicata ROTORE (SAT MENU), che non si visita mai in questo flusso.
     if (kb.isKeyPressed('t') && rotorPaired && !rotorPassSent && trkSat >= 0 && trkPassOk) {
-        if (rotorSendPass()) radioSetMsg("Passaggio inviato al rotore (autonomo)", TFT_GREEN);
-        else radioSetMsg(!rotorCalibrated ? "Rotore non calibrato per questo passaggio" : "Passaggio troppo breve/invalido", TFT_RED);
+        if (rotorSendPass()) radioSetMsg(T("Passaggio inviato al rotore (autonomo)", "Pass sent to the rotor (autonomous)"), TFT_GREEN);
+        else radioSetMsg(!rotorCalibrated ? T("Rotore non calibrato per questo passaggio", "Rotor not calibrated for this pass") : T("Passaggio troppo breve/invalido", "Pass too short/invalid"), TFT_RED);
         drawTracking(false);
     }
     if (kb.isKeyPressed('p') && rotorPaired) {
         rotorSendStopPark();
-        radioSetMsg("STOP/PARK rotore", TFT_ORANGE);
+        radioSetMsg(T("STOP/PARK rotore", "STOP/PARK rotor"), TFT_ORANGE);
         drawTracking(false);
     }
 #endif
@@ -6824,19 +6824,19 @@ static void updateAll(ShowFn show, bool boot) {
     bgSyncCancel();
     // radio collegata: nel modo "stessa rete" internet c'e' gia', nel modo AP no
     bool shareWifi = radioUsesWifi() && radioCfg.mode == icom705::MODE_NET && WiFi.status() == WL_CONNECTED;
-    if (radioUsesWifi() && !shareWifi) { show("Radio collegata (AP): niente internet", TFT_ORANGE); return; }
+    if (radioUsesWifi() && !shareWifi) { show(T("Radio collegata (AP): niente internet", "Radio connected (AP): no internet"), TFT_ORANGE); return; }
     int wr = shareWifi ? 0 : wifiConnectBest(show);
     if (wr < 0) {
         WiFi.disconnect(true); WiFi.mode(WIFI_OFF);
-        if (wr == -1) show(boot ? "" : "Nessuna rete: aggiungi WiFi", TFT_RED);
-        else if (wr == -2) show("Annullato", TFT_ORANGE);
-        else if (wr == -3) show(boot ? "Nessuna rete nota: dati dalla SD" : "Nessuna rete nota qui vicino", boot ? TFT_LIGHTGREY : TFT_RED);
-        else show("WiFi non connesso (password?)", TFT_RED);
+        if (wr == -1) show(boot ? "" : T("Nessuna rete: aggiungi WiFi", "No network: add a WiFi"), TFT_RED);
+        else if (wr == -2) show(T("Annullato", "Cancelled"), TFT_ORANGE);
+        else if (wr == -3) show(boot ? T("Nessuna rete nota: dati dalla SD", "No known network: data from SD") : T("Nessuna rete nota qui vicino", "No known network nearby"), boot ? TFT_LIGHTGREY : TFT_RED);
+        else show(T("WiFi non connesso (password?)", "WiFi not connected (password?)"), TFT_RED);
         return;
     }
     // ---- ora esatta (serve anche per sapere quanto sono vecchi i TLE)
     if ((autoSyncTime && !clockSynced) || !clockSet) {
-        show("Sincronizzo l'ora (NTP)...", TFT_YELLOW);
+        show(T("Sincronizzo l'ora (NTP)...", "Syncing time (NTP)..."), TFT_YELLOW);
         configTime(0, 0, "pool.ntp.org", "time.google.com", "time.cloudflare.com");
         unsigned long t0 = millis();
         time_t tn = 0;
@@ -6848,13 +6848,13 @@ static void updateAll(ShowFn show, bool boot) {
         }
         if (tn > 1700000000L) ntpApply(tn);
     }
-    if (!sdOk) { if (!shareWifi) { WiFi.disconnect(true); WiFi.mode(WIFI_OFF); } show("SD assente: TLE non salvabili", TFT_RED); return; }
+    if (!sdOk) { if (!shareWifi) { WiFi.disconnect(true); WiFi.mode(WIFI_OFF); } show(T("SD assente: TLE non salvabili", "No SD card: TLE cannot be saved"), TFT_RED); return; }
     if (boot && clockSet && tleDownloaded > 0 && nowEpoch() >= tleDownloaded && nowEpoch() - tleDownloaded < 7200) {
         bool all = true;
         for (int i = 0; i < nSats; i++) if (!sats[i].hasTle) all = false;
         if (all) {
             if (!shareWifi) { WiFi.disconnect(true); WiFi.mode(WIFI_OFF); }
-            show(clockSynced ? "Ora sincronizzata, TLE recenti" : "TLE recenti", TFT_GREEN);
+            show(clockSynced ? T("Ora sincronizzata, TLE recenti", "Time synced, TLE up to date") : T("TLE recenti", "TLE up to date"), TFT_GREEN);
             return;
         }
     }
@@ -6862,25 +6862,25 @@ static void updateAll(ShowFn show, bool boot) {
     tleRecN = nSats;
     if (tleRecN > 0 && sats[tleRecN - 1].norad == DEMO_NORAD) tleRecN--;     // il DEMO e' sempre ultimo e non ha TLE da scaricare
     tleRecs = (TleRec*)calloc(tleRecN > 0 ? tleRecN : 1, sizeof(TleRec));
-    if (!tleRecs) { show("Memoria insufficiente", TFT_RED); if (!shareWifi) { WiFi.disconnect(true); WiFi.mode(WIFI_OFF); } return; }
+    if (!tleRecs) { show(T("Memoria insufficiente", "Not enough memory"), TFT_RED); if (!shareWifi) { WiFi.disconnect(true); WiFi.mode(WIFI_OFF); } return; }
     for (int i = 0; i < tleRecN; i++) tleRecs[i].norad = sats[i].norad;
 
     // Test diagnostico: un sito HTTPS generico e sicuramente affidabile, per capire se il problema
     // e' specifico di celestrak/pota/sota/contest o se e' un problema generale di TLS su questo dispositivo
     {
-        show("Test HTTPS generico...", TFT_YELLOW);
+        show(T("Test HTTPS generico...", "Generic HTTPS test..."), TFT_YELLOW);
         M5Cardputer.update(); uiPresentTick();          // forza il disegno subito: se la connessione fallisce
                                                          // all'istante, il messaggio altrimenti non si vede mai
         tlePrev[0] = 0;
         int tr = fetchLines("https://example.com/", tleOnLine);
         char tb[64];
-        snprintf(tb, sizeof(tb), "Test generico: %d heap:%u", tr, (unsigned)ESP.getFreeHeap());
+        snprintf(tb, sizeof(tb), T("Test generico: %d heap:%u", "Generic test: %d heap:%u"), tr, (unsigned)ESP.getFreeHeap());
         show(tb, tr >= 0 ? TFT_GREEN : TFT_RED);
         unsigned long tShowT0 = millis();
         while (millis() - tShowT0 < 3000) { M5Cardputer.update(); uiPresentTick(); delay(10); }
     }
 
-    show("Scarico TLE (CelesTrak)...", TFT_YELLOW);
+    show(T("Scarico TLE (CelesTrak)...", "Downloading TLE (CelesTrak)..."), TFT_YELLOW);
     tlePrev[0] = 0;
     int r = fetchLines("https://celestrak.org/NORAD/elements/gp.php?GROUP=amateur&FORMAT=tle", tleOnLine);
     bool aborted = (r == -2);
@@ -6891,14 +6891,14 @@ static void updateAll(ShowFn show, bool boot) {
         if (tleRecs[i].found) continue;
         char url[96];
         snprintf(url, sizeof(url), "https://celestrak.org/NORAD/elements/gp.php?CATNR=%lu&FORMAT=tle", (unsigned long)tleRecs[i].norad);
-        show(String("Scarico TLE ") + sats[i].name + "...", TFT_YELLOW);
+        show(String(T("Scarico TLE ", "Downloading TLE ")) + sats[i].name + "...", TFT_YELLOW);
         tlePrev[0] = 0;
         if (fetchLines(url, tleOnLine) == -2) aborted = true;
     }
     missing = 0;
     for (int i = 0; i < tleRecN; i++) if (!tleRecs[i].found) missing++;
     if (!aborted && missing > 0) {                      // riserva: elenco AMSAT
-        show("Scarico TLE (AMSAT)...", TFT_YELLOW);
+        show(T("Scarico TLE (AMSAT)...", "Downloading TLE (AMSAT)..."), TFT_YELLOW);
         tlePrev[0] = 0;
         if (fetchLines("https://www.amsat.org/tle/current/nasabare.txt", tleOnLine) == -2) aborted = true;
     }
@@ -6909,8 +6909,8 @@ static void updateAll(ShowFn show, bool boot) {
 
     int found = 0;
     for (int i = 0; i < tleRecN; i++) if (tleRecs[i].found) found++;
-    if (aborted) show("Annullato", TFT_ORANGE);
-    else if (found == 0) { char hb[48]; snprintf(hb, sizeof(hb), "Nessun TLE (rete?) heap:%u", (unsigned)ESP.getFreeHeap()); show(hb, TFT_RED); }
+    if (aborted) show(T("Annullato", "Cancelled"), TFT_ORANGE);
+    else if (found == 0) { char hb[48]; snprintf(hb, sizeof(hb), T("Nessun TLE (rete?) heap:%u", "No TLE (network?) heap:%u"), (unsigned)ESP.getFreeHeap()); show(hb, TFT_RED); }
     else {
         if (!SD.exists(DIR_705)) SD.mkdir(DIR_705);   // mancava: se la cartella non c'e' (es. dopo aver formattato la SD) la scrittura falliva
         File f = SD.open(TLE_TMP, FILE_WRITE);
@@ -6924,14 +6924,14 @@ static void updateAll(ShowFn show, bool boot) {
             SD.remove(TLE_FILE);
             ok = SD.rename(TLE_TMP, TLE_FILE);
         }
-        if (!ok) show("Errore di scrittura su SD", TFT_RED);
+        if (!ok) show(T("Errore di scrittura su SD", "SD write error"), TFT_RED);
         else {
             if (clockSet) tleDownloaded = nowEpoch();
             saveConfigToSD();
             loadTle();
             char m[48];
-            if (found == tleRecN) snprintf(m, sizeof(m), "TLE aggiornati: %d satelliti", found);
-            else snprintf(m, sizeof(m), "TLE: %d su %d (alcuni non trovati)", found, tleRecN);
+            if (found == tleRecN) snprintf(m, sizeof(m), T("TLE aggiornati: %d satelliti", "TLE updated: %d satellites"), found);
+            else snprintf(m, sizeof(m), T("TLE: %d su %d (alcuni non trovati)", "TLE: %d of %d (some not found)"), found, tleRecN);
             show(m, found == tleRecN ? TFT_GREEN : TFT_ORANGE);
         }
     }
@@ -6950,7 +6950,7 @@ void satBootUpdate() {
         for (int i = 0; i < nSats; i++) if (!sats[i].hasTle) all = false;
         if (all) return;
     }
-    drawSplashStatus("Ricerca reti... (ESC salta)", TFT_YELLOW);
+    drawSplashStatus(T("Ricerca reti... (ESC salta)", "Scanning networks... (ESC skip)"), TFT_YELLOW);
     updateAll(splashShowMsg, true);
     delay(1200);                                  // il tempo di leggere l'esito
 }
@@ -6962,7 +6962,9 @@ static bool radioOn() { return radioType == RT_QMX ? (qmx::busy() || qmx::ready(
 // la radio occupa il WiFi del Cardputer (non con il cavo USB)
 static bool radioUsesWifi() { return radioType == RT_IC705 && radioOn() && radioCfg.mode != icom705::MODE_USB; }
 
-static const char* const radioModeNames[3] = {"AP del 705", "Stessa rete", "Cavo USB"};
+static const char* const radioModeNamesIt[3] = {"AP del 705", "Stessa rete", "Cavo USB"};
+static const char* const radioModeNamesEn[3] = {"705 AP", "Same network", "USB cable"};
+#define radioModeNames I18N_ARR(radioModeNames)   // v2.9
 
 static void radioSetMsg(const String& m, uint16_t col);
 static const char* civModeName(int m) {
@@ -7065,7 +7067,7 @@ static void radioTuneTo(uint32_t hz, const char* modeStr) {
         qSetMode(true, m, 0, 1);
         qSetFreq(true, hz);
     }
-    radioSetMsg("Sintonizzato", TFT_GREEN);
+    radioSetMsg(T("Sintonizzato", "Tuned"), TFT_GREEN);
 }
 
 static VfoSnap ver[2];                      // rilettura dopo il ripristino
@@ -7277,14 +7279,14 @@ static void snapFinish(bool swapped) {
     snapTmp.time = clockSet ? nowEpoch() : 0;
     if (!snapTmp.valid) {
         engageAfterSnap = false;
-        radioSetMsg("Punto di ripristino NON salvato", TFT_ORANGE);
+        radioSetMsg(T("Punto di ripristino NON salvato", "Restore point NOT saved"), TFT_ORANGE);
         return;
     }
     snapTmp.dirty = swapped;                                 // VFO rimasti scambiati: da ripristinare
     snap = snapTmp;
     saveSnap();
     if (engageAfterSnap) { engageAfterSnap = false; engageStart(); }
-    else radioSetMsg(swapped ? "VFO A/B scambiati: ripristina" : "Punto di ripristino salvato", swapped ? TFT_ORANGE : TFT_GREEN);
+    else radioSetMsg(swapped ? T("VFO A/B scambiati: ripristina", "VFO A/B swapped: restore") : T("Punto di ripristino salvato", "Restore point saved"), swapped ? TFT_ORANGE : TFT_GREEN);
 }
 
 // ---------------------------------------------------------------------
@@ -7350,7 +7352,7 @@ static void restoreStart(bool thenStop) {
     linLocked = false;
     if (!snap.valid) {
         engState = ENG_OFF;
-        radioSetMsg("Nessun punto di ripristino", TFT_ORANGE);
+        radioSetMsg(T("Nessun punto di ripristino", "No restore point"), TFT_ORANGE);
         if (thenStop) { stopAfterRestore = false; stopWhenIdle = true; }
         return;
     }
@@ -7380,8 +7382,8 @@ static void restoreDone() {
     if ((s0.have & H_M) && (!(ver[0].have & H_M) || ver[0].mode != s0.mode)) ok = false;
     engState = ENG_OFF;
     radioTx = false;
-    if (ok) { snap.dirty = false; saveSnap(); radioSetMsg("Radio ripristinata", TFT_GREEN); }
-    else radioSetMsg("Ripristino incompleto: controlla", TFT_ORANGE);
+    if (ok) { snap.dirty = false; saveSnap(); radioSetMsg(T("Radio ripristinata", "Radio restored"), TFT_GREEN); }
+    else radioSetMsg(T("Ripristino incompleto: controlla", "Restore incomplete: check"), TFT_ORANGE);
     if (stopAfterRestore) { stopAfterRestore = false; stopWhenIdle = true; }
 }
 
@@ -7435,8 +7437,8 @@ static void civMarker(uint8_t m) {
     case M_ENGAGED:
         engState = ENG_ON;
         dopLastMs = 0;
-        if (cqFails) radioSetMsg("Agganciata, ma comandi rifiutati", TFT_ORANGE);
-        else radioSetMsg("Radio agganciata", TFT_GREEN);
+        if (cqFails) radioSetMsg(T("Agganciata, ma comandi rifiutati", "Linked, but commands refused"), TFT_ORANGE);
+        else radioSetMsg(T("Radio agganciata", "Radio linked"), TFT_GREEN);
         break;
     case M_DOP:
         dopplerStep();
@@ -7460,15 +7462,15 @@ static void civMarker(uint8_t m) {
 //  Richieste dal tracking e dalla schermata RADIO 705
 // ---------------------------------------------------------------------
 static void radioEngageRequest() {
-    if (!icom705::ready()) { radioSetMsg("Radio non collegata: vedi RADIO 705", TFT_ORANGE); return; }
+    if (!icom705::ready()) { radioSetMsg(T("Radio non collegata: vedi RADIO 705", "Radio not connected: see RADIO 705"), TFT_ORANGE); return; }
     double k;
-    if (!trkDopK(k)) { radioSetMsg("Servono ora, locatore e TLE", TFT_ORANGE); return; }
+    if (!trkDopK(k)) { radioSetMsg(T("Servono ora, locatore e TLE", "Time, locator and TLE needed"), TFT_ORANGE); return; }
     if (engState != ENG_OFF || engageAfterSnap) return;
     restorePrompt = false;
     if (snapRunning) { engageAfterSnap = true; return; }     // la fotografia e' gia' in corso
     if (snap.valid && snap.dirty) engageStart();             // c'e' gia' un punto da ripristinare: si tiene quello
     else snapStart(true);                                    // fotografia fresca, poi aggancio
-    radioSetMsg("Aggancio della radio...", TFT_YELLOW);
+    radioSetMsg(T("Aggancio della radio...", "Linking the radio..."), TFT_YELLOW);
 }
 
 static void radioDisengage(bool thenStop) {
@@ -7523,7 +7525,7 @@ void radioService() {
         if (stopWhenIdle && !cqBusy && cqEmpty()) { stopWhenIdle = false; icom705::stop(); }
     } else {
         if (radioReadyMillis != 0) {                         // collegamento finito
-            if (engState != ENG_OFF) radioSetMsg("Radio persa: ripristino in sospeso", TFT_RED);
+            if (engState != ENG_OFF) radioSetMsg(T("Radio persa: ripristino in sospeso", "Radio lost: restore pending"), TFT_RED);
             engState = ENG_OFF;
             cqClear(); cqBusy = false;
             snapRunning = engageAfterSnap = stopAfterRestore = stopWhenIdle = false;
@@ -7565,7 +7567,7 @@ static void radioConnect() {
             int wr = wifiConnectBest(radioPanelMsg);
             if (wr < 0) {
                 WiFi.disconnect(true); WiFi.mode(WIFI_OFF);
-                radioLocalErr = wr == -2 ? "Annullato" : (wr == -1 ? "Nessuna rete WiFi salvata" : "Rete di casa/hotspot non trovata");
+                radioLocalErr = wr == -2 ? T("Annullato", "Cancelled") : (wr == -1 ? T("Nessuna rete WiFi salvata", "No saved WiFi network") : T("Rete di casa/hotspot non trovata", "Home network/hotspot not found"));
                 icom705::g_err = icom705::E_NONE; icom705::g_state = icom705::ST_ERROR;
                 return;
             }
@@ -7579,21 +7581,21 @@ static void radioRowText(int i, char* buf, size_t n) {
     switch (i) {
     case 0: snprintf(buf, n, "Radio: %s", radioTypeNames[radioType]); break;
     case 1:
-        if (typeHasWifi(radioType)) snprintf(buf, n, "Collegamento: %s", radioModeNames[radioCfg.mode]);
-        else snprintf(buf, n, "Collegamento: Cavo USB");
+        if (typeHasWifi(radioType)) snprintf(buf, n, T("Collegamento: %s", "Connection: %s"), radioModeNames[radioCfg.mode]);
+        else snprintf(buf, n, T("Collegamento: Cavo USB", "Connection: USB cable"));
         break;
-    case 2: snprintf(buf, n, "Rete del 705: %s", radioCfg.ssid[0] ? radioCfg.ssid : "(da inserire)"); break;
-    case 3: snprintf(buf, n, "Password rete: %s", radioCfg.wpass[0] ? "********" : "(nessuna)"); break;
-    case 4: snprintf(buf, n, "IP radio: %s", radioCfg.ip[0] ? radioCfg.ip : (radioCfg.mode == icom705::MODE_AP ? "automatico" : "(da inserire)")); break;
-    case 5: snprintf(buf, n, "Utente radio: %s", radioCfg.user[0] ? radioCfg.user : "(da inserire)"); break;
-    case 6: snprintf(buf, n, "Password radio: %s", radioCfg.pass[0] ? "********" : "(nessuna)"); break;
-    case 7: snprintf(buf, n, "Indirizzo CI-V: %02Xh", civAddr); break;
+    case 2: snprintf(buf, n, T("Rete del 705: %s", "705 network: %s"), radioCfg.ssid[0] ? radioCfg.ssid : T("(da inserire)", "(not set)")); break;
+    case 3: snprintf(buf, n, T("Password rete: %s", "Network password: %s"), radioCfg.wpass[0] ? "********" : T("(nessuna)", "(none)")); break;
+    case 4: snprintf(buf, n, "IP radio: %s", radioCfg.ip[0] ? radioCfg.ip : (radioCfg.mode == icom705::MODE_AP ? T("automatico", "automatic") : T("(da inserire)", "(not set)"))); break;
+    case 5: snprintf(buf, n, T("Utente radio: %s", "Radio user: %s"), radioCfg.user[0] ? radioCfg.user : T("(da inserire)", "(not set)")); break;
+    case 6: snprintf(buf, n, T("Password radio: %s", "Radio password: %s"), radioCfg.pass[0] ? "********" : T("(nessuna)", "(none)")); break;
+    case 7: snprintf(buf, n, T("Indirizzo CI-V: %02Xh", "CI-V address: %02Xh"), civAddr); break;
     case 8: snprintf(buf, n, "%s", radioOn() ? "[ SCOLLEGA ]" : "[ COLLEGA ]"); break;
     default: {
         char t[16];
         fmtSnapTime(t, sizeof(t));
-        if (snap.valid) snprintf(buf, n, "Ripristina radio (%s)%s", t, snap.dirty ? " !" : "");
-        else snprintf(buf, n, "Ripristina radio (nessun punto)");
+        if (snap.valid) snprintf(buf, n, T("Ripristina radio (%s)%s", "Restore radio (%s)%s"), t, snap.dirty ? " !" : "");
+        else snprintf(buf, n, T("Ripristina radio (nessun punto)", "Restore radio (no point)"));
         break;
     }
     }
@@ -7626,23 +7628,23 @@ static void drawRadioDiag() {
     SCR.setTextSize(1);
     SCR.setCursor(3, 2);
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-    SCR.print("DIAGNOSTICA USB");
+    SCR.print(T("DIAGNOSTICA USB", "USB DIAGNOSTICS"));
     int y = 16;
     SCR.setCursor(3, y); y += 11;
-    if (icom705::g_ddErr == 1) { SCR.setTextColor(TFT_RED, TFT_BLACK); SCR.print("Host USB non avviato"); }
-    else if (icom705::g_ddErr == 2) { SCR.setTextColor(TFT_RED, TFT_BLACK); SCR.print("Client USB non registrato"); }
-    else { SCR.setTextColor(TFT_GREEN, TFT_BLACK); SCR.print("Host USB attivo"); }
+    if (icom705::g_ddErr == 1) { SCR.setTextColor(TFT_RED, TFT_BLACK); SCR.print(T("Host USB non avviato", "USB host not started")); }
+    else if (icom705::g_ddErr == 2) { SCR.setTextColor(TFT_RED, TFT_BLACK); SCR.print(T("Client USB non registrato", "USB client not registered")); }
+    else { SCR.setTextColor(TFT_GREEN, TFT_BLACK); SCR.print(T("Host USB attivo", "USB host active")); }
     {
         const icom705::DiagHw& hw = icom705::g_dh;
         SCR.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
         SCR.setCursor(3, y); y += 11;
         SCR.printf("OTG: %s  ID %d  Aval %d  Bval %d", hw.curmod ? "host" : "DEVICE", hw.conid, hw.asess, hw.bsess);
         SCR.setCursor(3, y); y += 11;
-        SCR.printf("Porta: pwr %d  conn %d  ena %d  linea D+%d D-%d", hw.pwr, hw.conn, hw.ena, hw.lnst & 1, (hw.lnst >> 1) & 1);
+        SCR.printf(T("Porta: pwr %d  conn %d  ena %d  linea D+%d D-%d", "Port: pwr %d  conn %d  ena %d  line D+%d D-%d"), hw.pwr, hw.conn, hw.ena, hw.lnst & 1, (hw.lnst >> 1) & 1);
     }
     SCR.setTextColor(TFT_WHITE, TFT_BLACK);
     SCR.setCursor(3, y); y += 11;
-    SCR.printf("Dispositivi: %d   arrivi %lu  partenze %lu", icom705::g_ddN, (unsigned long)icom705::g_ddNew, (unsigned long)icom705::g_ddGone);
+    SCR.printf(T("Dispositivi: %d   arrivi %lu  partenze %lu", "Devices: %d   arrived %lu  left %lu"), icom705::g_ddN, (unsigned long)icom705::g_ddNew, (unsigned long)icom705::g_ddGone);
     static const char* const spd[] = {"LS", "FS", "HS"};
     for (int i = 0; i < icom705::g_ddN; i++) {
         const icom705::DiagDev& d = icom705::g_dd[i];
@@ -7651,13 +7653,13 @@ static void drawRadioDiag() {
         SCR.printf("%04X:%04X %s USB%X.%02X cls%02X", d.vid, d.pid, d.speed < 3 ? spd[d.speed] : "?", d.bcd >> 8, d.bcd & 0xFF, d.cls);
         SCR.setTextColor(TFT_WHITE, TFT_BLACK);
         SCR.setCursor(3, y); y += 11;
-        SCR.printf("  interfacce %d  seriali CDC %d  audio %d%s", d.nIntf, d.nCdc, d.nAudio, d.vid == 0x0C26 ? "  (Icom)" : "");
+        SCR.printf(T("  interfacce %d  seriali CDC %d  audio %d%s", "  interfaces %d  CDC serial %d  audio %d%s"), d.nIntf, d.nCdc, d.nAudio, d.vid == 0x0C26 ? "  (Icom)" : "");
     }
     SCR.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
     SCR.setCursor(3, y + 2);
-    if (icom705::g_ddN == 0) SCR.print("Nessun dispositivo: radio non vista (manca 5V?)");
-    else if (icom705::g_ddN > 0) SCR.print("Dispositivo visto. Annota i codici per me.");
-    drawHint("ESC esci");
+    if (icom705::g_ddN == 0) SCR.print(T("Nessun dispositivo: radio non vista (manca 5V?)", "No device: radio not seen (no 5V?)"));
+    else if (icom705::g_ddN > 0) SCR.print(T("Dispositivo visto. Annota i codici per me.", "Device seen. Note the codes for me."));
+    drawHint(T("ESC esci", "ESC exit"));
 }
 
 void drawRadio() {
@@ -7691,14 +7693,14 @@ void drawRadio() {
     drawRadioPanel();
     if (extEnabled) drawRadioExt();
     bool usbIdle = !radioOn() && radioCfg.mode == icom705::MODE_USB;
-    if (restorePrompt) drawHint("INVIO ripristina la radio   ESC no");
-    else if (radioSel == 9) drawHint("INVIO ripristina la radio   ESC indietro");
-    else if (usbIdle && radioSel == 0) drawHint(K_UP K_DN " voce  " K_LF K_RT " radio  D=diagnosi USB");
-    else if (usbIdle && radioSel == 8) drawHint("INVIO collega  D=diagnosi USB  ESC");
-    else if (radioSel == 0 || radioSel == 1 || radioSel == 7) drawHint(K_UP K_DN " voce  " K_LF K_RT " cambia  ESC");
-    else if (radioSel == 8) drawHint(radioOn() ? "INVIO scollega   ESC indietro" : "INVIO collega   ESC indietro");
-    else if (usbIdle) drawHint(K_UP K_DN " voce  INVIO modifica  D=diagnosi USB");
-    else drawHint(K_UP K_DN " voce  INVIO modifica  ESC");
+    if (restorePrompt) drawHint(T("INVIO ripristina la radio   ESC no", "ENTER restore the radio   ESC no"));
+    else if (radioSel == 9) drawHint(T("INVIO ripristina la radio   ESC indietro", "ENTER restore the radio   ESC back"));
+    else if (usbIdle && radioSel == 0) drawHint(T(K_UP K_DN " voce  " K_LF K_RT " radio  D=diagnosi USB", K_UP K_DN " item  " K_LF K_RT " radio  D=USB diag."));
+    else if (usbIdle && radioSel == 8) drawHint(T("INVIO collega  D=diagnosi USB  ESC", "ENTER connect  D=USB diag.  ESC"));
+    else if (radioSel == 0 || radioSel == 1 || radioSel == 7) drawHint(T(K_UP K_DN " voce  " K_LF K_RT " cambia  ESC", K_UP K_DN " item  " K_LF K_RT " change  ESC"));
+    else if (radioSel == 8) drawHint(radioOn() ? T("INVIO scollega   ESC indietro", "ENTER disconnect   ESC back") : T("INVIO collega   ESC indietro", "ENTER connect   ESC back"));
+    else if (usbIdle) drawHint(T(K_UP K_DN " voce  INVIO modifica  D=diagnosi USB", K_UP K_DN " item  ENTER edit  D=USB diag."));
+    else drawHint(T(K_UP K_DN " voce  INVIO modifica  ESC", K_UP K_DN " item  ENTER edit  ESC"));
 }
 
 // Un hash semplice: cambia quando qualche campo da mostrare cambia
@@ -7745,11 +7747,11 @@ void drawRadioExt() {
     int st = icom705::g_state;
     bool civOk = radioLastReply != 0 && millis() - radioLastReply < 4000;
     uint16_t statCol; const char* statTxt;
-    if (st == icom705::ST_READY && civOk) { statCol = TFT_GREEN; statTxt = "COLLEGATO"; }
-    else if (st == icom705::ST_READY) { statCol = TFT_YELLOW; statTxt = "LETTURA..."; }
-    else if (st == icom705::ST_ERROR) { statCol = TFT_RED; statTxt = "ERRORE"; }
-    else if (st > icom705::ST_IDLE) { statCol = TFT_YELLOW; statTxt = "COLLEGAMENTO"; }
-    else { statCol = TFT_DARKGREY; statTxt = "NON COLLEGATO"; }
+    if (st == icom705::ST_READY && civOk) { statCol = TFT_GREEN; statTxt = T("COLLEGATO", "CONNECTED"); }
+    else if (st == icom705::ST_READY) { statCol = TFT_YELLOW; statTxt = T("LETTURA...", "READING..."); }
+    else if (st == icom705::ST_ERROR) { statCol = TFT_RED; statTxt = T("ERRORE", "ERROR"); }
+    else if (st > icom705::ST_IDLE) { statCol = TFT_YELLOW; statTxt = T("COLLEGAMENTO", "CONNECTING"); }
+    else { statCol = TFT_DARKGREY; statTxt = T("NON COLLEGATO", "NOT CONNECTED"); }
 
     extLcd.fillRect(0, 0, 320, 24, 0x0841);
     extLcd.setTextSize(2);
@@ -7770,7 +7772,7 @@ void drawRadioExt() {
         extLcd.setTextSize(2);
         extLcd.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
         char foot[48];
-        snprintf(foot, sizeof(foot), "Collegamento: %s", radioModeNames[radioCfg.mode]);
+        snprintf(foot, sizeof(foot), T("Collegamento: %s", "Connection: %s"), radioModeNames[radioCfg.mode]);
         extLcd.drawCentreString(foot, 160, 150);
         if (radioMsgRecent()) {
             extLcd.setTextColor(radioMsgCol, TFT_BLACK);
@@ -7826,7 +7828,7 @@ void drawRadioExt() {
     } else {
         extLcd.setTextSize(2);
         extLcd.setTextColor(TFT_DARKGREY, TFT_BLACK);
-        extLcd.setCursor(14, 160); extLcd.print("(premi R per aggiornare)");
+        extLcd.setCursor(14, 160); extLcd.print(T("(premi R per aggiornare)", "(press R to refresh)"));
     }
 
     // Riga info in basso
@@ -7873,50 +7875,50 @@ static void drawRadioPanel() {
     uint16_t detCol = TFT_WHITE;
     if (st == icom705::ST_READY && restorePrompt) {
         col = TFT_ORANGE;
-        title = "RIPRISTINO?";
+        title = T("RIPRISTINO?", "RESTORE?");
         char t[16];
         fmtSnapTime(t, sizeof(t));
-        snprintf(detail, sizeof(detail), "Radio come al %s?", t);
+        snprintf(detail, sizeof(detail), T("Radio come al %s?", "Radio as on %s?"), t);
     } else if (st == icom705::ST_READY && engState == ENG_RESTORING) {
         col = TFT_YELLOW;
-        title = "RIPRISTINO";
-        snprintf(detail, sizeof(detail), "Ripristino della radio...");
+        title = T("RIPRISTINO", "RESTORE");
+        snprintf(detail, sizeof(detail), T("Ripristino della radio...", "Restoring the radio..."));
     } else if (st == icom705::ST_READY) {
         if (civOk && radioMsgRecent()) {
             col = TFT_GREEN;
-            title = "COLLEGATO";
+            title = T("COLLEGATO", "CONNECTED");
             snprintf(detail, sizeof(detail), "%s", radioMsg.c_str());
             detCol = radioMsgCol;
         } else if (civOk) {
             col = TFT_GREEN;
-            title = "COLLEGATO";
+            title = T("COLLEGATO", "CONNECTED");
             if (radioFreq > 0) {
                 unsigned long mhz = radioFreq / 1000000UL, khz = (radioFreq / 1000UL) % 1000UL, hz = radioFreq % 1000UL;
                 snprintf(detail, sizeof(detail), "%s  %lu.%03lu.%03lu %s", icom705::g_radioName[0] ? icom705::g_radioName : "IC-705",
                          mhz, khz, hz, civModeName(radioModeCode));
-            } else snprintf(detail, sizeof(detail), "%s risponde", icom705::g_radioName[0] ? icom705::g_radioName : "IC-705");
+            } else snprintf(detail, sizeof(detail), T("%s risponde", "%s answers"), icom705::g_radioName[0] ? icom705::g_radioName : "IC-705");
         } else if (radioReadyMillis && millis() - radioReadyMillis > 4000) {
             col = TFT_ORANGE;
-            title = "COLLEGATO?";
-            snprintf(detail, sizeof(detail), "Nessuna risposta CI-V: indirizzo %02Xh?", civAddr);
+            title = T("COLLEGATO?", "CONNECTED?");
+            snprintf(detail, sizeof(detail), T("Nessuna risposta CI-V: indirizzo %02Xh?", "No CI-V answer: address %02Xh?"), civAddr);
         } else {
             col = TFT_YELLOW;
-            title = "COLLEGATO";
-            snprintf(detail, sizeof(detail), "Lettura dalla radio...");
+            title = T("COLLEGATO", "CONNECTED");
+            snprintf(detail, sizeof(detail), T("Lettura dalla radio...", "Reading from the radio..."));
         }
     } else if (st == icom705::ST_ERROR) {
         col = TFT_RED;
-        title = "ERRORE";
+        title = T("ERRORE", "ERROR");
         snprintf(detail, sizeof(detail), "%s", radioLocalErr.length() ? radioLocalErr.c_str() : icom705::errText(icom705::g_err));
     } else if (st == icom705::ST_IDLE) {
         col = TFT_DARKGREY;
-        title = "NON COLLEGATO";
+        title = T("NON COLLEGATO", "NOT CONNECTED");
         if (radioMsgRecent() && !radioLocalErr.length()) { snprintf(detail, sizeof(detail), "%s", radioMsg.c_str()); detCol = radioMsgCol; }
         else snprintf(detail, sizeof(detail), "%s", radioLocalErr.length() ? radioLocalErr.c_str() :
-                 (radioCfg.mode == icom705::MODE_USB ? "5V su PORTA, interruttore su 5VIN" : "COLLEGA per provare"));
+                 (radioCfg.mode == icom705::MODE_USB ? T("5V su PORTA, interruttore su 5VIN", "5V on PORT, switch on 5VIN") : T("COLLEGA per provare", "CONNECT to test")));
     } else {
         col = TFT_YELLOW;
-        title = "COLLEGAMENTO";
+        title = T("COLLEGAMENTO", "CONNECTING");
         int dots = (int)((millis() / 600) % 4);
         snprintf(detail, sizeof(detail), "%s%.*s", icom705::stateText(st), dots, "...");
     }
@@ -7988,13 +7990,13 @@ void handleRadioInput() {
     if (!(kb.isChange() && kb.isPressed())) return;
     if (restorePrompt) {                                   // domanda alla connessione
         if (kb.isKeyPressed(KEY_ENTER)) { restoreStart(false); needsRedraw = true; return; }
-        if (escPressed()) { restorePrompt = false; radioSetMsg("Punto tenuto: RIPRISTINA a mano", TFT_ORANGE); needsRedraw = true; return; }
+        if (escPressed()) { restorePrompt = false; radioSetMsg(T("Punto tenuto: RIPRISTINA a mano", "Point kept: RESTORE by hand"), TFT_ORANGE); needsRedraw = true; return; }
         return;
     }
     if (escPressed()) { saveConfigToSD(); currentAppState = LAUNCHER; needsRedraw = true; return; }
     if (kb.isKeyPressed('d') && !radioOn() && (radioCfg.mode == icom705::MODE_USB || !typeHasWifi(radioType))) {
         if (icom705::usbDiagStart()) radioDiag = true;
-        else radioLocalErr = icom705::g_ddErr == 1 ? "Host USB non avviato" : "Diagnosi non disponibile";
+        else radioLocalErr = icom705::g_ddErr == 1 ? T("Host USB non avviato", "USB host not started") : T("Diagnosi non disponibile", "Diagnostics not available");
         needsRedraw = true;
         return;
     }
@@ -8021,13 +8023,13 @@ void handleRadioInput() {
             } else radioConnect();
             needsRedraw = true;
         } else if (radioSel == 9) {
-            if (!typeIsIcom(radioType)) radioSetMsg("Ripristino disponibile solo per Icom", TFT_ORANGE);
-            else if (!snap.valid) radioSetMsg("Nessun punto di ripristino", TFT_ORANGE);
-            else if (!icom705::ready()) radioSetMsg("Collega prima la radio", TFT_ORANGE);
+            if (!typeIsIcom(radioType)) radioSetMsg(T("Ripristino disponibile solo per Icom", "Restore available for Icom only"), TFT_ORANGE);
+            else if (!snap.valid) radioSetMsg(T("Nessun punto di ripristino", "No restore point"), TFT_ORANGE);
+            else if (!icom705::ready()) radioSetMsg(T("Collega prima la radio", "Connect the radio first"), TFT_ORANGE);
             else if (engState == ENG_OFF) restoreStart(false);
             needsRedraw = true;
         } else if (radioSel >= 2 && radioSel <= 6 && typeHasWifi(radioType) && radioCfg.mode != icom705::MODE_USB) {
-            if (radioOn()) { radioLocalErr = "Scollega prima di modificare"; needsRedraw = true; return; }
+            if (radioOn()) { radioLocalErr = T("Scollega prima di modificare", "Disconnect before editing"); needsRedraw = true; return; }
             radioEditField = radioSel;
             size_t ml;
             strncpy(radioEditBuf, radioFieldPtr(radioEditField, ml), sizeof(radioEditBuf) - 1);
@@ -8040,8 +8042,8 @@ void handleRadioInput() {
 
 void drawRadioEdit() {
     if (extEnabled) extBeginMirror();
-    static const char* const names[7] = {"", "", "Nome della rete del 705 (SSID)", "Password della rete del 705", "Indirizzo IP della radio",
-                                         "Utente radio (Network User1)", "Password radio (Network User1)"};
+    static const char* const names[7] = {"", "", T("Nome della rete del 705 (SSID)", "705 network name (SSID)"), T("Password della rete del 705", "705 network password"), T("Indirizzo IP della radio", "Radio IP address"),
+                                         T("Utente radio (Network User1)", "Radio user (Network User1)"), T("Password radio (Network User1)", "Radio password (Network User1)")};
     SCR.fillScreen(TFT_BLACK);
     SCR.setTextSize(1);
     SCR.setCursor(5, 3);
@@ -8052,11 +8054,11 @@ void drawRadioEdit() {
     printFit(8, 34, 2.0f, 226, t.c_str());
     SCR.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
     SCR.setCursor(8, 70);
-    if (radioEditField == 2) SCR.print("Come compare nel menu WLAN del 705");
+    if (radioEditField == 2) SCR.print(T("Come compare nel menu WLAN del 705", "As shown in the 705 WLAN menu"));
     else if (radioEditField == 4) {
-        SCR.print("Lo trovi nel menu WLAN del 705.");
+        SCR.print(T("Lo trovi nel menu WLAN del 705.", "You find it in the 705 WLAN menu."));
         SCR.setCursor(8, 82);
-        SCR.print("Vuoto = automatico (modo AP)");
+        SCR.print(T("Vuoto = automatico (modo AP)", "Empty = automatic (AP mode)"));
     } else if (radioEditField >= 5) {
         SCR.print("Menu > SET > WLAN Set > Remote");
         SCR.setCursor(8, 82);
@@ -8064,8 +8066,8 @@ void drawRadioEdit() {
     }
     SCR.setCursor(8, 100);
     SCR.setTextColor(TFT_DARKGREY, TFT_BLACK);
-    SCR.print("Salvato solo sulla SD di questo Cardputer");
-    drawHint("INVIO salva | DEL cancella | ESC annulla");
+    SCR.print(T("Salvato solo sulla SD di questo Cardputer", "Saved only on this Cardputer SD"));
+    drawHint(T("INVIO salva | DEL cancella | ESC annulla", "ENTER save | DEL delete | ESC cancel"));
 }
 
 void handleRadioEditInput() {
@@ -8077,7 +8079,7 @@ void handleRadioEditInput() {
     if (kb.isKeyPressed(KEY_ENTER)) {
         if (radioEditField == 4 && radioEditBuf[0]) {
             IPAddress ip;
-            if (!ip.fromString(radioEditBuf)) { radioLocalErr = "Indirizzo IP non valido"; currentAppState = APP_RADIO; needsRedraw = true; return; }
+            if (!ip.fromString(radioEditBuf)) { radioLocalErr = T("Indirizzo IP non valido", "Invalid IP address"); currentAppState = APP_RADIO; needsRedraw = true; return; }
         }
         strncpy(dst, radioEditBuf, maxLen);
         dst[maxLen] = 0;
@@ -8104,7 +8106,7 @@ void drawLocEdit() {
     SCR.setTextSize(1);
     SCR.setCursor(5, 3);
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-    SCR.print("Locatore della stazione");
+    SCR.print(T("Locatore della stazione", "Station locator"));
     char b[16];
     snprintf(b, sizeof(b), "%s_", locEdit);
     SCR.setTextColor(TFT_GREEN, TFT_BLACK);
@@ -8116,14 +8118,14 @@ void drawLocEdit() {
         SCR.printf("Lat %.3f  Lon %.3f", la, lo);
     } else {
         SCR.setTextColor(TFT_DARKGREY, TFT_BLACK);
-        SCR.print("4 o 6 caratteri, es. JN45 o JN45NP");
+        SCR.print(T("4 o 6 caratteri, es. JN45 o JN45NP", "4 or 6 chars, e.g. JN45 or JN45NP"));
     }
     if (editError.length()) {
         SCR.setCursor(10, 100);
         SCR.setTextColor(TFT_RED, TFT_BLACK);
         SCR.print(editError);
     }
-    drawHint("INVIO salva | DEL cancella | ESC");
+    drawHint(T("INVIO salva | DEL cancella | ESC", "ENTER save | DEL delete | ESC"));
 }
 
 void handleLocEditInput() {
@@ -8132,7 +8134,7 @@ void handleLocEditInput() {
     if (escPressed()) { currentAppState = APP_SETTINGS; needsRedraw = true; return; }
     if (kb.isKeyPressed(KEY_ENTER)) {
         double la, lo;
-        if (!locToLatLon(locEdit, la, lo)) { editError = "Locatore non valido"; needsRedraw = true; return; }
+        if (!locToLatLon(locEdit, la, lo)) { editError = T("Locatore non valido", "Invalid locator"); needsRedraw = true; return; }
         strcpy(qthLoc, locEdit);
         applyQth();
         saveConfigToSD();
@@ -8158,30 +8160,30 @@ void drawTimeEdit() {
     SCR.setTextSize(1);
     SCR.setCursor(5, 3);
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-    SCR.print("Data e ora (ora locale)");
+    SCR.print(T("Data e ora (ora locale)", "Date and time (local time)"));
     SCR.setTextSize(2);
     SCR.setCursor(10, 26);
     SCR.setTextColor(timeEditPos == 0 ? TFT_GREEN : TFT_WHITE, TFT_BLACK);
-    SCR.printf("Data %s%s", dateStr, timeEditPos == 0 ? "_" : "");
+    SCR.printf(T("Data %s%s", "Date %s%s"), dateStr, timeEditPos == 0 ? "_" : "");
     SCR.setCursor(10, 52);
     SCR.setTextColor(timeEditPos == 1 ? TFT_GREEN : TFT_WHITE, TFT_BLACK);
-    SCR.printf("Ora  %s%s", timeStr, timeEditPos == 1 ? "_" : "");
+    SCR.printf(T("Ora  %s%s", "Time %s%s"), timeStr, timeEditPos == 1 ? "_" : "");
     SCR.setTextSize(1);
     char ob[16];
     offsetStr(ob, sizeof(ob));
     SCR.setCursor(10, 80);
     SCR.setTextColor(TFT_DARKGREY, TFT_BLACK);
-    SCR.printf("GGMMAA e HHMM, fuso %s", ob);
+    SCR.printf(T("GGMMAA e HHMM, fuso %s", "DDMMYY and HHMM, zone %s"), ob);
     SCR.setCursor(10, 92);
-    SCR.print("Per i satelliti serve l'ora esatta:");
+    SCR.print(T("Per i satelliti serve l'ora esatta:", "Satellites need the exact time:"));
     SCR.setCursor(10, 102);
-    SCR.print("meglio la sincronizzazione WiFi.");
+    SCR.print(T("meglio la sincronizzazione WiFi.", "WiFi time sync is better."));
     if (editError.length()) {
         SCR.setCursor(10, 113);
         SCR.setTextColor(TFT_RED, TFT_BLACK);
         SCR.print(editError);
     }
-    drawHint(K_UP K_DN " campo | INVIO conferma | ESC");
+    drawHint(T(K_UP K_DN " campo | INVIO conferma | ESC", K_UP K_DN " field | ENTER confirm | ESC"));
 }
 
 void handleTimeEditInput() {
@@ -8192,7 +8194,7 @@ void handleTimeEditInput() {
     char* fld = timeEditPos == 0 ? dateStr : timeStr;
     if (kb.isKeyPressed(KEY_ENTER)) {
         if (timeEditPos == 0) { timeEditPos = 1; needsRedraw = true; return; }
-        if (!validDateTime()) { editError = "Data o ora non valide"; needsRedraw = true; return; }
+        if (!validDateTime()) { editError = T("Data o ora non valide", "Invalid date or time"); needsRedraw = true; return; }
         int D = (dateStr[0] - '0') * 10 + (dateStr[1] - '0');
         int M = (dateStr[2] - '0') * 10 + (dateStr[3] - '0');
         int Y = 2000 + (dateStr[4] - '0') * 10 + (dateStr[5] - '0');
@@ -8508,47 +8510,47 @@ static int cstFetch() {
 }
 
 static void cstAgeText(char* out, size_t n) {
-    if (!cevDownloaded || !clockSet || cstNowEpoch() < cevDownloaded) { snprintf(out, n, "salvato"); return; }
+    if (!cevDownloaded || !clockSet || cstNowEpoch() < cevDownloaded) { snprintf(out, n, T("salvato", "saved")); return; }
     uint32_t s = cstNowEpoch() - cevDownloaded;
-    if (s < 3600) snprintf(out, n, "agg. <1h fa");
-    else if (s < 86400) snprintf(out, n, "agg. %luh fa", (unsigned long)(s / 3600));
-    else snprintf(out, n, "agg. %lug fa", (unsigned long)(s / 86400));
+    if (s < 3600) snprintf(out, n, T("agg. <1h fa", "upd. <1h ago"));
+    else if (s < 86400) snprintf(out, n, T("agg. %luh fa", "upd. %luh ago"), (unsigned long)(s / 3600));
+    else snprintf(out, n, T("agg. %lug fa", "upd. %lud ago"), (unsigned long)(s / 86400));
 }
 
 // connette il WiFi, scarica e si scollega. manual: messaggi anche quando manca la rete
 static void cstRefresh(bool manual) {
     cstLastTry = millis() | 1;
     bgSyncCancel();
-    if (wifiSavedCount() == 0) { if (manual) cstShow("Nessuna rete WiFi: vedi Settaggi", TFT_RED); return; }
+    if (wifiSavedCount() == 0) { if (manual) cstShow(T("Nessuna rete WiFi: vedi Settaggi", "No WiFi network: see Settings"), TFT_RED); return; }
     bool shareWifi = false;
 #if FEAT_SAT
     shareWifi = radioUsesWifi() && radioCfg.mode == icom705::MODE_NET && WiFi.status() == WL_CONNECTED;
-    if (radioUsesWifi() && !shareWifi) { if (manual) cstShow("Radio collegata (AP): niente internet", TFT_ORANGE); return; }
+    if (radioUsesWifi() && !shareWifi) { if (manual) cstShow(T("Radio collegata (AP): niente internet", "Radio connected (AP): no internet"), TFT_ORANGE); return; }
 #endif
     if (!shareWifi && WiFi.status() != WL_CONNECTED) {
         int wr = wifiConnectBest(cstShow);
         if (wr < 0) {
             WiFi.disconnect(true); WiFi.mode(WIFI_OFF);
-            if (wr == -2) cstShow("Annullato", TFT_ORANGE);
-            else if (manual || cevN == 0) cstShow(wr == -3 ? "Nessuna rete nota qui vicino" : "WiFi non connesso", TFT_ORANGE);
+            if (wr == -2) cstShow(T("Annullato", "Cancelled"), TFT_ORANGE);
+            else if (manual || cevN == 0) cstShow(wr == -3 ? T("Nessuna rete nota qui vicino", "No known network nearby") : T("WiFi non connesso", "WiFi not connected"), TFT_ORANGE);
             return;
         }
         if (autoSyncTime && !clockSynced) ntpStart();
     }
-    cstShow("Scarico il calendario WA7BNM...", TFT_YELLOW);
+    cstShow(T("Scarico il calendario WA7BNM...", "Downloading WA7BNM calendar..."), TFT_YELLOW);
     int r = cstFetch();
     if (!shareWifi) { WiFi.disconnect(true); WiFi.mode(WIFI_OFF); }
     if (r > 0) {
         contestSel = 0; contestTop = 0;
         cstBuildView();
         char m[48];
-        snprintf(m, sizeof(m), "Aggiornato: %d contest", r);
+        snprintf(m, sizeof(m), T("Aggiornato: %d contest", "Updated: %d contests"), r);
         cstShow(m, TFT_GREEN);
-    } else if (r == -2) cstShow("Annullato", TFT_ORANGE);
-    else { char cb[48]; snprintf(cb, sizeof(cb), "Errore rete %d heap:%u", r, (unsigned)ESP.getFreeHeap()); cstShow(cb, TFT_ORANGE); }
+    } else if (r == -2) cstShow(T("Annullato", "Cancelled"), TFT_ORANGE);
+    else { char cb[48]; snprintf(cb, sizeof(cb), T("Errore rete %d heap:%u", "Network error %d heap:%u"), r, (unsigned)ESP.getFreeHeap()); cstShow(cb, TFT_ORANGE); }
 }
 #else
-static void cstAgeText(char* out, size_t n) { snprintf(out, n, "salvato"); }
+static void cstAgeText(char* out, size_t n) { snprintf(out, n, T("salvato", "saved")); }
 static void cstRefresh(bool) {}
 #endif
 
@@ -8580,7 +8582,7 @@ static void cstFmt(uint32_t m, int shiftMin, bool utcMark, char* out, size_t n) 
 }
 static void cstDelta(long mins, char* out, size_t n) {
     if (mins < 0) mins = -mins;
-    if (mins >= 1440) snprintf(out, n, "%ldg %ldh", mins / 1440, (mins % 1440) / 60);
+    if (mins >= 1440) snprintf(out, n, T("%ldg %ldh", "%ldd %ldh"), mins / 1440, (mins % 1440) / 60);
     else if (mins >= 60) snprintf(out, n, "%ldh %ldm", mins / 60, mins % 60);
     else snprintf(out, n, "%ldm", mins);
 }
@@ -8592,7 +8594,7 @@ static void drawContestListExt() {
     extLcd.setTextSize(2);
     extLcd.setTextColor(TFT_YELLOW, 0x0841);
     extLcd.setCursor(6, 5);
-    extLcd.print(cstUseStatic() ? "CONTEST (elenco tipico)" : "CONTEST WA7BNM");
+    extLcd.print(cstUseStatic() ? T("CONTEST (elenco tipico)", "CONTEST (typical list)") : "CONTEST WA7BNM");
     int total = cstCount();
     char hdr[28];
     if (cstUseStatic()) snprintf(hdr, sizeof(hdr), "%d/%d", total ? contestSel + 1 : 0, total);
@@ -8608,9 +8610,9 @@ static void drawContestListExt() {
     if (!cstUseStatic() && cevViewN == 0) {
         extLcd.setTextSize(1);
         extLcd.setTextColor(TFT_WHITE, TFT_BLACK);
-        extLcd.setCursor(8, 60); extLcd.print("Nessun contest nei prossimi giorni.");
+        extLcd.setCursor(8, 60); extLcd.print(T("Nessun contest nei prossimi giorni.", "No contests in the next days."));
         extLcd.setTextColor(TFT_DARKGREY, TFT_BLACK);
-        extLcd.setCursor(8, 90); extLcd.print("R = aggiorna dal calendario WA7BNM");
+        extLcd.setCursor(8, 90); extLcd.print(T("R = aggiorna dal calendario WA7BNM", "R = update from WA7BNM calendar"));
     }
     const int ROWS = 8, ROWH = 20;
     for (int r = 0; r < ROWS; r++) {
@@ -8641,11 +8643,11 @@ static void drawContestListExt() {
     } else if (!cstUseStatic()) {
         extLcd.setTextSize(1);
         extLcd.setTextColor(TFT_DARKGREY, TFT_BLACK);
-        extLcd.setCursor(6, 207); extLcd.print("* in corso   ore UTC (Z)   WA7BNM");
+        extLcd.setCursor(6, 207); extLcd.print(T("* in corso   ore UTC (Z)   WA7BNM", "* running   UTC hours (Z)   WA7BNM"));
     } else {
         extLcd.setTextSize(1);
         extLcd.setTextColor(TFT_ORANGE, TFT_BLACK);
-        extLcd.setCursor(6, 207); extLcd.print("Dati indicativi: R scarica il calendario");
+        extLcd.setCursor(6, 207); extLcd.print(T("Dati indicativi: R scarica il calendario", "Sample data: R downloads the calendar"));
     }
 }
 static void drawContestList() {
@@ -8655,7 +8657,7 @@ static void drawContestList() {
     SCR.setTextSize(1);
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
     SCR.setCursor(4, 3);
-    SCR.print(cstUseStatic() ? "CONTEST (elenco tipico)" : "CONTEST WA7BNM");
+    SCR.print(cstUseStatic() ? T("CONTEST (elenco tipico)", "CONTEST (typical list)") : "CONTEST WA7BNM");
     int total = cstCount();
     char hdr[28];
     if (cstUseStatic()) snprintf(hdr, sizeof(hdr), "%d/%d", total ? contestSel + 1 : 0, total);
@@ -8675,9 +8677,9 @@ static void drawContestList() {
     long now = cstNowMin();
     if (!cstUseStatic() && cevViewN == 0) {
         SCR.setTextColor(TFT_WHITE, TFT_BLACK);
-        SCR.setCursor(5, 40); SCR.print("Nessun contest nei prossimi giorni.");
+        SCR.setCursor(5, 40); SCR.print(T("Nessun contest nei prossimi giorni.", "No contests in the next days."));
         SCR.setTextColor(TFT_DARKGREY, TFT_BLACK);
-        SCR.setCursor(5, 54); SCR.print("R = aggiorna dal calendario WA7BNM");
+        SCR.setCursor(5, 54); SCR.print(T("R = aggiorna dal calendario WA7BNM", "R = update from WA7BNM calendar"));
     }
     for (int r = 0; r < ROWS; r++) {
         int i = contestTop + r;
@@ -8707,13 +8709,13 @@ static void drawContestList() {
     else if (!cstUseStatic()) {
         SCR.setTextColor(TFT_DARKGREY, TFT_BLACK);
         SCR.setCursor(3, 107);
-        SCR.print("* in corso   ore UTC (Z)   WA7BNM");
+        SCR.print(T("* in corso   ore UTC (Z)   WA7BNM", "* running   UTC hours (Z)   WA7BNM"));
     } else {
         SCR.setTextColor(TFT_ORANGE, TFT_BLACK);
         SCR.setCursor(3, 107);
-        SCR.print("Dati indicativi: R scarica il calendario");
+        SCR.print(T("Dati indicativi: R scarica il calendario", "Sample data: R downloads the calendar"));
     }
-    drawHint(K_UP K_DN " scorri  R aggiorna  INVIO  ESC");
+    drawHint(T(K_UP K_DN " scorri  R aggiorna  INVIO  ESC", K_UP K_DN " scroll  R update  ENTER  ESC"));
 }
 
 static void handleContestListInput() {
@@ -8726,7 +8728,7 @@ static void handleContestListInput() {
         if (navNext(false)) { contestSel = (contestSel + 1) % total; cstStatus = ""; needsRedraw = true; }
     }
     if (kb.isKeyPressed('r') || kb.isKeyPressed('R')) {
-        if (millis() - cstLastTry < CST_MIN_RETRY_MS && cstLastTry) cstShow("Aspetta un minuto tra due richieste", TFT_ORANGE);
+        if (millis() - cstLastTry < CST_MIN_RETRY_MS && cstLastTry) cstShow(T("Aspetta un minuto tra due richieste", "Wait one minute between requests"), TFT_ORANGE);
         else { cstRefresh(true); needsRedraw = true; }
         return;
     }
@@ -8758,20 +8760,20 @@ static void drawContestDetail() {
             SCR.setCursor(80, y); SCR.print(val);
             y += 12;
         };
-        fld(TFT_CYAN,  "Modo:",   c.mode);
-        fld(TFT_CYAN,  "Bande:",  c.bands);
-        fld(TFT_GREEN, "Quando:", c.date);
+        fld(TFT_CYAN,  T("Modo:", "Mode:"),   c.mode);
+        fld(TFT_CYAN,  T("Bande:", "Bands:"),  c.bands);
+        fld(TFT_GREEN, T("Quando:", "When:"), c.date);
         y += 2;
         SCR.setTextColor(TFT_DARKGREY, TFT_BLACK);
-        SCR.setCursor(6, y); SCR.print("Scambio:");
+        SCR.setCursor(6, y); SCR.print(T("Scambio:", "Exchange:"));
         SCR.setTextColor(TFT_WHITE, TFT_BLACK);
         SCR.setCursor(6, y + 11); SCR.print(c.exchange);
         y += 24;
         SCR.setTextColor(TFT_DARKGREY, TFT_BLACK);
-        SCR.setCursor(6, y); SCR.print("Sito:");
+        SCR.setCursor(6, y); SCR.print(T("Sito:", "Site:"));
         SCR.setTextColor(TFT_CYAN, TFT_BLACK);
         SCR.setCursor(6, y + 11); SCR.print(c.url);
-        drawHint("ESC indietro");
+        drawHint(T("ESC indietro", "ESC back"));
         return;
     }
     const ContestEv& e = cev[cevView[contestSel]];
@@ -8793,33 +8795,33 @@ static void drawContestDetail() {
     char b1[40], b2[40];
     if (e.start) {
         cstFmt(e.start, 0, !e.local, b1, sizeof(b1));
-        fld(TFT_GREEN, "Inizio:", b1);
+        fld(TFT_GREEN, T("Inizio:", "Start:"), b1);
         cstFmt(e.end, 0, !e.local, b1, sizeof(b1));
-        fld(TFT_GREEN, "Fine:", b1);
+        fld(TFT_GREEN, T("Fine:", "End:"), b1);
         if (!e.local) {
             cstFmt(e.start, utcOffsetMin, false, b1, sizeof(b1));
             offsetStr(b2, sizeof(b2));
             char loc[56];
             snprintf(loc, sizeof(loc), "%s (%s)", b1, b2);
-            fld(TFT_CYAN, "Locale:", loc);
+            fld(TFT_CYAN, T("Locale:", "Local:"), loc);
         }
         if (now >= 0) {
             char d[24];
-            if ((long)e.end < now) fld(TFT_DARKGREY, "Stato:", "terminato");
-            else if ((long)e.start <= now) { cstDelta((long)e.end - now, d, sizeof(d)); snprintf(b1, sizeof(b1), "IN CORSO, finisce tra %s", d); fld(TFT_ORANGE, "Stato:", b1); }
-            else { cstDelta((long)e.start - now, d, sizeof(d)); snprintf(b1, sizeof(b1), "inizia tra %s", d); fld(TFT_WHITE, "Stato:", b1); }
+            if ((long)e.end < now) fld(TFT_DARKGREY, T("Stato:", "Status:"), T("terminato", "finished"));
+            else if ((long)e.start <= now) { cstDelta((long)e.end - now, d, sizeof(d)); snprintf(b1, sizeof(b1), T("IN CORSO, finisce tra %s", "RUNNING, ends in %s"), d); fld(TFT_ORANGE, T("Stato:", "Status:"), b1); }
+            else { cstDelta((long)e.start - now, d, sizeof(d)); snprintf(b1, sizeof(b1), T("inizia tra %s", "starts in %s"), d); fld(TFT_WHITE, T("Stato:", "Status:"), b1); }
         }
     }
-    fld(TFT_WHITE, "Orari:", e.when);
-    fld(TFT_CYAN, "Modo:", e.mode);
+    fld(TFT_WHITE, T("Orari:", "Times:"), e.when);
+    fld(TFT_CYAN, T("Modo:", "Mode:"), e.mode);
     SCR.setTextColor(TFT_DARKGREY, TFT_BLACK);
-    SCR.setCursor(6, y); SCR.print("Regole:");
+    SCR.setCursor(6, y); SCR.print(T("Regole:", "Rules:"));
     SCR.setTextColor(TFT_CYAN, TFT_BLACK);
     SCR.setCursor(66, y); SCR.print("contestcalendar.com");
     y += 11;
     SCR.setCursor(66, y);
     SCR.printf("%s?ref=%s", e.weekly ? "weeklycontdetails" : "contestdetails", e.ref);
-    drawHint(K_UP K_DN " altro contest   ESC indietro");
+    drawHint(T(K_UP K_DN " altro contest   ESC indietro", K_UP K_DN " other contest   ESC back"));
 }
 
 static void handleContestDetailInput() {
@@ -8855,57 +8857,57 @@ void drawInfo() {
         line(TFT_GREEN, "de IU1OLR - M5Stack Cardputer ADV");
         snprintf(b, sizeof(b), "Build: %s", __DATE__);
         line(TFT_WHITE, b);
-        if (battLevel >= 0) snprintf(b, sizeof(b), "Batteria: %d%%", battLevel); else snprintf(b, sizeof(b), "Batteria: n.d.");
+        if (battLevel >= 0) snprintf(b, sizeof(b), T("Batteria: %d%%", "Battery: %d%%"), battLevel); else snprintf(b, sizeof(b), T("Batteria: n.d.", "Battery: n/a"));
         line(TFT_WHITE, b);
-        snprintf(b, sizeof(b), "Memoria libera: %u kB", (unsigned)(ESP.getFreeHeap() / 1024));
+        snprintf(b, sizeof(b), T("Memoria libera: %u kB", "Free memory: %u kB"), (unsigned)(ESP.getFreeHeap() / 1024));
         line(TFT_WHITE, b);
-        if (sdOk) snprintf(b, sizeof(b), "SD: ok, %u MB totali", (unsigned)(SD.cardSize() / (1024ULL * 1024ULL)));
-        else snprintf(b, sizeof(b), "SD: assente");
+        if (sdOk) snprintf(b, sizeof(b), T("SD: ok, %u MB totali", "SD: ok, %u MB total"), (unsigned)(SD.cardSize() / (1024ULL * 1024ULL)));
+        else snprintf(b, sizeof(b), T("SD: assente", "SD: missing"));
         line(sdOk ? TFT_WHITE : TFT_RED, b);
 #if FEAT_SAT
         if (qthOk) snprintf(b, sizeof(b), "QTH %s  %.3f %.3f  %dm", qthLoc, qthLat, qthLon, qthAltM);
-        else snprintf(b, sizeof(b), "QTH: locatore da inserire");
+        else snprintf(b, sizeof(b), T("QTH: locatore da inserire", "QTH: locator not set"));
         line(qthOk ? TFT_WHITE : TFT_RED, b);
         int withTle = 0;
         for (int i = 0; i < nSats; i++) if (sats[i].hasTle) withTle++;
-        snprintf(b, sizeof(b), "Satelliti: %d, con TLE: %d", nSats, withTle);
+        snprintf(b, sizeof(b), T("Satelliti: %d, con TLE: %d", "Satellites: %d, with TLE: %d"), nSats, withTle);
         line(TFT_WHITE, b);
 #endif
 #if FEAT_NET
-        snprintf(b, sizeof(b), "Ora UTC: %s", clockSynced ? "sincronizzata" : (clockSet ? "manuale" : "non impostata"));
+        snprintf(b, sizeof(b), T("Ora UTC: %s", "UTC time: %s"), clockSynced ? T("sincronizzata", "synced") : (clockSet ? T("manuale", "manual") : T("non impostata", "not set")));
         line(clockSynced ? TFT_GREEN : TFT_YELLOW, b);
-        snprintf(b, sizeof(b), "Reti WiFi salvate: %d   Nominativo: %s", wifiSavedCount(), opCallsign);
+        snprintf(b, sizeof(b), T("Reti WiFi salvate: %d   Nominativo: %s", "Saved WiFi: %d   Callsign: %s"), wifiSavedCount(), opCallsign);
         line(TFT_WHITE, b);
 #endif
 #if FEAT_LOG
-        if (spotOkMillis == 0) snprintf(b, sizeof(b), "Spot in memoria: POTA/SOTA %d, DX %d (mai agg.)", pspotCount, spotCount);
-        else snprintf(b, sizeof(b), "Spot: POTA/SOTA %d, DX %d (%lu min fa)", pspotCount, spotCount, (millis() - spotOkMillis) / 60000UL);
+        if (spotOkMillis == 0) snprintf(b, sizeof(b), T("Spot in memoria: POTA/SOTA %d, DX %d (mai agg.)", "Spots in memory: POTA/SOTA %d, DX %d (never upd.)"), pspotCount, spotCount);
+        else snprintf(b, sizeof(b), T("Spot: POTA/SOTA %d, DX %d (%lu min fa)", "Spots: POTA/SOTA %d, DX %d (%lu min ago)"), pspotCount, spotCount, (millis() - spotOkMillis) / 60000UL);
         line(TFT_CYAN, b);
-        snprintf(b, sizeof(b), "Ult. scarico: P%d S%d DX%d  auto:%d min", spotTaskA, spotTaskB, clSnapN, autoSpotMin);
+        snprintf(b, sizeof(b), T("Ult. scarico: P%d S%d DX%d  auto:%d min", "Last dl: P%d S%d DX%d  auto:%d min"), spotTaskA, spotTaskB, clSnapN, autoSpotMin);
         line(TFT_LIGHTGREY, b);
 #endif
     } else if (pInfoPage == 1) {
-        line(TFT_CYAN, "; . = su/giu    , / = valore");
-        line(TFT_WHITE, "INVIO conferma   ESC indietro");
+        line(TFT_CYAN, T("; . = su/giu    , / = valore", "; . = up/down    , / = value"));
+        line(TFT_WHITE, T("INVIO conferma   ESC indietro", "ENTER confirm   ESC back"));
 #if FEAT_LOG
-        line(TFT_WHITE, "Log: TAB stat, U annulla, C correggi");
+        line(TFT_WHITE, T("Log: TAB stat, U annulla, C correggi", "Log: TAB stats, U delete, C edit"));
         line(TFT_WHITE, "Cluster, POTA/SOTA:");
-        line(TFT_WHITE, " B banda  M modo  S fonte  R agg.");
-        line(TFT_WHITE, " INVIO = porta lo spot nel Log");
+        line(TFT_WHITE, T(" B banda  M modo  S fonte  R agg.", " B band  M mode  S source  R refr."));
+        line(TFT_WHITE, T(" INVIO = porta lo spot nel Log", " ENTER = copy the spot to the Log"));
 #endif
 #if FEAT_SAT
-        line(TFT_WHITE, "Passaggi: F preferiti  R ricalcola");
-        line(TFT_WHITE, "Satelliti: SPAZIO = preferito");
-        line(TFT_WHITE, "Tracking: su/giu transponder");
-        line(TFT_WHITE, " , / sintonia lineari (1 kHz)");
-        line(TFT_WHITE, " SPAZIO centro   TAB dettagli");
+        line(TFT_WHITE, T("Passaggi: F preferiti  R ricalcola", "Passes: F favourites  R recompute"));
+        line(TFT_WHITE, T("Satelliti: SPAZIO = preferito", "Satellites: SPACE = favourite"));
+        line(TFT_WHITE, T("Tracking: su/giu transponder", "Tracking: up/down transponder"));
+        line(TFT_WHITE, T(" , / sintonia lineari (1 kHz)", " , / linear tuning (1 kHz)"));
+        line(TFT_WHITE, T(" SPAZIO centro   TAB dettagli", " SPACE centre   TAB details"));
 #endif
 #if FEAT_CW
-        line(TFT_WHITE, "Koch: +1 carattere con 90% su 10");
+        line(TFT_WHITE, T("Koch: +1 carattere con 90% su 10", "Koch: +1 char with 90% over 10"));
 #endif
-        line(TFT_WHITE, "Impostazioni: /config.txt su SD");
+        line(TFT_WHITE, T("Impostazioni: /config.txt su SD", "Settings: /config.txt on SD"));
     } else {
-        line(TFT_YELLOW, "Ultime novita':");
+        line(TFT_YELLOW, T("Ultime novita':", "Latest changes:"));
         // Solo le 3 release piu' recenti, nota troncata per stare in 240 px a textSize 1.25
         const int MAX_ROWS = 3;
         const int MAX_NOTE_CHARS = 28;   // ~30 colonne a textSize 1.25 su 240 px
@@ -8939,15 +8941,15 @@ void drawInfoExt() {
         extLcd.setTextColor(TFT_WHITE, TFT_BLACK);
         extLcd.setCursor(10, 36); extLcd.printf("Build: %s", __DATE__);
         extLcd.setCursor(10, 58); extLcd.print("de IU1OLR");
-        extLcd.setCursor(10, 80); extLcd.printf("Batteria: %s%d%%", battLevel < 0 ? "n.d. " : "", battLevel < 0 ? 0 : battLevel);
-        extLcd.setCursor(10, 102); extLcd.printf("Memoria libera: %u kB", (unsigned)(ESP.getFreeHeap() / 1024));
+        extLcd.setCursor(10, 80); extLcd.printf(T("Batteria: %s%d%%", "Battery: %s%d%%"), battLevel < 0 ? "n.d. " : "", battLevel < 0 ? 0 : battLevel);
+        extLcd.setCursor(10, 102); extLcd.printf(T("Memoria libera: %u kB", "Free memory: %u kB"), (unsigned)(ESP.getFreeHeap() / 1024));
         extLcd.setTextColor(sdOk ? TFT_WHITE : TFT_RED, TFT_BLACK);
         extLcd.setCursor(10, 124);
         if (sdOk) extLcd.printf("SD: %u MB", (unsigned)(SD.cardSize() / (1024ULL * 1024ULL)));
-        else extLcd.print("SD: assente");
+        else extLcd.print(T("SD: assente", "SD: missing"));
 #if FEAT_NET
         extLcd.setTextColor(TFT_WHITE, TFT_BLACK);
-        extLcd.setCursor(10, 146); extLcd.printf("Nominativo: %s", opCallsign[0] ? opCallsign : "(da inserire)");
+        extLcd.setCursor(10, 146); extLcd.printf(T("Nominativo: %s", "Callsign: %s"), opCallsign[0] ? opCallsign : T("(da inserire)", "(not set)"));
 #endif
 #if FEAT_SAT
         if (qthOk) { extLcd.setCursor(10, 168); extLcd.printf("QTH: %s", qthLoc); }
@@ -8956,28 +8958,28 @@ void drawInfoExt() {
         // Pagina 1: aiuto
         extLcd.setTextSize(2);
         extLcd.setTextColor(TFT_CYAN, TFT_BLACK);
-        extLcd.setCursor(10, 36); extLcd.print("Tasti principali");
+        extLcd.setCursor(10, 36); extLcd.print(T("Tasti principali", "Main keys"));
         extLcd.setTextSize(1);
         extLcd.setTextColor(TFT_WHITE, TFT_BLACK);
         int y = 62;
         auto l = [&](const char* t) { extLcd.setCursor(14, y); extLcd.print(t); y += 12; };
-        l("; .  = su / giu'");
-        l(", /  = valore (indietro / avanti)");
-        l("INVIO = conferma   ESC = indietro");
+        l(T("; .  = su / giu'", "; .  = up / down"));
+        l(T(", /  = valore (indietro / avanti)", ", /  = value (back / forward)"));
+        l(T("INVIO = conferma   ESC = indietro", "ENTER = confirm   ESC = back"));
         l("");
-        l("Log: TAB stat, U annulla, C correggi");
+        l(T("Log: TAB stat, U annulla, C correggi", "Log: TAB stats, U delete, C edit"));
         l("Cluster, POTA/SOTA:");
-        l("  B banda  M modo  S fonte  R agg.");
-        l("  INVIO = porta lo spot nel Log");
-        l("Satelliti:");
-        l("  passaggi: F preferiti, R ricalcola");
-        l("  tracking: su/giu transponder, TAB");
-        l("CW Koch: +1 carattere con 90% su 10");
+        l(T("  B banda  M modo  S fonte  R agg.", "  B band  M mode  S source  R refr."));
+        l(T("  INVIO = porta lo spot nel Log", "  ENTER = copy the spot to the Log"));
+        l(T("Satelliti:", "Satellites:"));
+        l(T("  passaggi: F preferiti, R ricalcola", "  passes: F favourites, R recompute"));
+        l(T("  tracking: su/giu transponder, TAB", "  tracking: up/down transponder, TAB"));
+        l(T("CW Koch: +1 carattere con 90% su 10", "CW Koch: +1 char with 90% over 10"));
     } else {
         // Pagina 2: changelog - solo le ultime 3 versioni, testo troncato per non andare a capo
         extLcd.setTextSize(2);
         extLcd.setTextColor(TFT_YELLOW, TFT_BLACK);
-        extLcd.setCursor(10, 36); extLcd.print("Ultime novita'");
+        extLcd.setCursor(10, 36); extLcd.print(T("Ultime novita'", "Latest changes"));
         extLcd.setTextSize(1.5f);
         extLcd.setTextWrap(false, false);
         const int MAX_ROWS = 3;
@@ -8999,7 +9001,7 @@ void drawInfoExt() {
     extLcd.setTextSize(1);
     extLcd.setTextColor(TFT_DARKGREY, TFT_BLACK);
     char foot[32];
-    snprintf(foot, sizeof(foot), "pagina %d/3   ; pag.prec   . pag.succ", pInfoPage + 1);
+    snprintf(foot, sizeof(foot), T("pagina %d/3   ; pag.prec   . pag.succ", "page %d/3   ; prev.page   . next page"), pInfoPage + 1);
     extLcd.setCursor(10, 228); extLcd.print(foot);
 }
 
@@ -9016,7 +9018,7 @@ void handleInfoInput() {
 //  APP 1 - LIGHT QRP LOG
 // =====================================================================
 static const char* logExchTypeName(int t) {
-    switch (t) { case 1: return "Provincia"; case 2: return "Zona CQ"; case 3: return "Regione"; default: return "Progressivo"; }
+    switch (t) { case 1: return T("Provincia", "Province"); case 2: return T("Zona CQ", "CQ zone"); case 3: return T("Regione", "Region"); default: return T("Progressivo", "Serial no."); }
 }
 // numero totale di voci della schermata Log Setup e posizione del tasto finale:
 // 0 Nominativo, 1 Ref POTA/SOTA, 2 Data, 3 Ora, 4 Contest, [5 Tipo scambio se Contest], AVVIA
@@ -9041,7 +9043,7 @@ void drawLogConfigExt() {
         if (cursor) extLcd.print("_");
     };
     char b[64];
-    snprintf(b, sizeof(b), "1. Nominativo: %s", opCallsign);
+    snprintf(b, sizeof(b), T("1. Nominativo: %s", "1. Callsign: %s"), opCallsign);
     row(38, 0, b, logConfigPos == 0);
     snprintf(b, sizeof(b), "2. Ref POTA/SOTA: %s", potaRef);
     row(68, 1, b, logConfigPos == 1);
@@ -9053,26 +9055,26 @@ void drawLogConfigExt() {
         extLcd.setTextSize(2);
         extLcd.setTextColor(sel3 ? TFT_BLACK : (clockSynced ? TFT_GREEN : TFT_WHITE), sel3 ? TFT_GREEN : TFT_BLACK);
         extLcd.setCursor(8, ry);
-        snprintf(b, sizeof(b), "3. Data/Ora: %s%s %s%s", dateStr, (logConfigPos == 2 && !clockSynced) ? "_" : "",
+        snprintf(b, sizeof(b), T("3. Data/Ora: %s%s %s%s", "3. Date/Time: %s%s %s%s"), dateStr, (logConfigPos == 2 && !clockSynced) ? "_" : "",
                  timeStr, (logConfigPos == 3 && !clockSynced) ? "_" : "");
         extLcd.print(b);
     }
-    snprintf(b, sizeof(b), "4. Contest: %s", logContest ? "SI" : "NO");
+    snprintf(b, sizeof(b), "4. Contest: %s", logContest ? T("SI", "YES") : "NO");
     row(128, 4, b, false);
     int y = 158;
     if (logContest) {
-        snprintf(b, sizeof(b), "5. Scambio ricevuto: %s", logExchTypeName(logExchType));
+        snprintf(b, sizeof(b), T("5. Scambio ricevuto: %s", "5. Rcvd exchange: %s"), logExchTypeName(logExchType));
         row(y, 5, b, false);
         y += 30;
     }
-    row(y, logConfigSavePos(), "[ AVVIA LOGGING QSO ]", false);
+    row(y, logConfigSavePos(), T("[ AVVIA LOGGING QSO ]", "[ START QSO LOGGING ]"), false);
 
     extLcd.setTextSize(1);
     if (!clockSynced) {
         char ob[16]; offsetStr(ob, sizeof(ob));
         extLcd.setTextColor(TFT_DARKGREY, TFT_BLACK);
         extLcd.setCursor(8, y + 24);
-        snprintf(b, sizeof(b), "diff. %s (cambia nei Settaggi)", ob);
+        snprintf(b, sizeof(b), T("diff. %s (cambia nei Settaggi)", "offset %s (change in Settings)"), ob);
         extLcd.print(b);
     }
     extLcd.setTextSize(2);
@@ -9081,7 +9083,7 @@ void drawLogConfigExt() {
         extLcd.setCursor(8, y + 36); extLcd.print(setupError.c_str());
     } else if (bgSyncBusy() && !clockSynced) {
         extLcd.setTextColor(TFT_YELLOW, TFT_BLACK);
-        extLcd.setCursor(8, y + 36); extLcd.print("Sincronizzazione ora...");
+        extLcd.setCursor(8, y + 36); extLcd.print(T("Sincronizzazione ora...", "Syncing time..."));
     }
 }
 
@@ -9095,7 +9097,7 @@ void drawLogConfigScreen() {
 
     SCR.setCursor(10, 22);
     SCR.setTextColor(logConfigPos == 0 ? TFT_GREEN : TFT_WHITE, TFT_BLACK);
-    SCR.printf("1. Nominativo: %s%s", opCallsign, logConfigPos == 0 ? "_" : "");
+    SCR.printf(T("1. Nominativo: %s%s", "1. Callsign: %s%s"), opCallsign, logConfigPos == 0 ? "_" : "");
 
     SCR.setCursor(10, 42);
     SCR.setTextColor(logConfigPos == 1 ? TFT_GREEN : TFT_WHITE, TFT_BLACK);
@@ -9104,33 +9106,33 @@ void drawLogConfigScreen() {
     // data e ora accorpate su una sola riga (il cursore segue quale dei due campi e' selezionato)
     SCR.setCursor(10, 62);
     SCR.setTextColor((logConfigPos == 2 || logConfigPos == 3) ? TFT_GREEN : TFT_WHITE, TFT_BLACK);
-    SCR.printf(clockSynced ? "3. Data/Ora UTC: %s%s %s%s" : "3. Data/Ora loc.: %s%s %s%s",
+    SCR.printf(clockSynced ? T("3. Data/Ora UTC: %s%s %s%s", "3. Date/Time UTC: %s%s %s%s") : T("3. Data/Ora loc.: %s%s %s%s", "3. Date/Time loc.: %s%s %s%s"),
                dateStr, (logConfigPos == 2 && !clockSynced) ? "_" : "", timeStr, (logConfigPos == 3 && !clockSynced) ? "_" : "");
     if (clockSynced) { SCR.setTextColor(TFT_GREEN, TFT_BLACK); SCR.print(" auto"); }
 
     SCR.setCursor(10, 78);
     SCR.setTextColor(logConfigPos == 4 ? TFT_GREEN : TFT_WHITE, TFT_BLACK);
-    SCR.printf("4. Contest: < %s >", logContest ? "SI" : "NO");
+    SCR.printf("4. Contest: < %s >", logContest ? T("SI", "YES") : "NO");
 
     int y = 94;
     if (logContest) {
         SCR.setCursor(10, y);
         SCR.setTextColor(logConfigPos == 5 ? TFT_GREEN : TFT_WHITE, TFT_BLACK);
-        SCR.printf("5. Scambio ricevuto: < %s >", logExchTypeName(logExchType));
+        SCR.printf(T("5. Scambio ricevuto: < %s >", "5. Rcvd exchange: < %s >"), logExchTypeName(logExchType));
         y += 16;
     }
 
     SCR.setCursor(10, y);
     bool selSave = logConfigPos == logConfigSavePos();
     SCR.setTextColor(selSave ? TFT_BLACK : TFT_CYAN, selSave ? TFT_CYAN : TFT_BLACK);
-    SCR.print("[ AVVIA LOGGING QSO ]");
+    SCR.print(T("[ AVVIA LOGGING QSO ]", "[ START QSO LOGGING ]"));
     y += 14;
 
     if (!clockSynced) {
         char ob[16]; offsetStr(ob, sizeof(ob));
         SCR.setCursor(10, y);
         SCR.setTextColor(TFT_DARKGREY, TFT_BLACK);
-        SCR.printf("diff. %s (cambia in Settaggi)", ob);
+        SCR.printf(T("diff. %s (cambia in Settaggi)", "offset %s (change in Settings)"), ob);
         y += 10;
     }
 
@@ -9141,9 +9143,9 @@ void drawLogConfigScreen() {
     } else if (bgSyncBusy() && !clockSynced) {
         SCR.setCursor(10, y);
         SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-        SCR.print("Sincronizzazione ora...");
+        SCR.print(T("Sincronizzazione ora...", "Syncing time..."));
     }
-    drawHint(K_UP K_DN " campo | INVIO avanti | ESC");
+    drawHint(T(K_UP K_DN " campo | INVIO avanti | ESC", K_UP K_DN " field | ENTER next | ESC"));
 }
 
 void handleLogConfigInput() {
@@ -9184,14 +9186,14 @@ void handleLogConfigInput() {
             logConfigPos++;
         } else {
             if (strlen(opCallsign) == 0) {
-                setupError = "Inserisci il tuo nominativo";
+                setupError = T("Inserisci il tuo nominativo", "Enter your callsign");
                 logConfigPos = 0;
                 needsRedraw = true;
                 return;
             }
             if (clockSynced) syncSetupFieldsFromClock();
             if (!validDateTime()) {
-                setupError = bgSyncBusy() ? "Sincronizzazione ora in corso..." : "Data/ora non valide (o: Settaggi>Sync)";
+                setupError = bgSyncBusy() ? T("Sincronizzazione ora in corso...", "Time sync in progress...") : T("Data/ora non valide (o: Settaggi>Sync)", "Invalid date/time (or: Settings>Sync)");
                 needsRedraw = true;
                 return;
             }
@@ -9413,13 +9415,13 @@ void drawLogExt(bool full) {
     extLcd.fillRect(0, 28, 320, 60, TFT_BLACK);
     extLcd.setTextSize(1);
     extLcd.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
-    extLcd.setCursor(6, 30); extLcd.print("NOMINATIVO");
+    extLcd.setCursor(6, 30); extLcd.print(T("NOMINATIVO", "CALLSIGN"));
     if (dupKind == 1) {
         extLcd.setTextColor(TFT_RED, TFT_BLACK);
         extLcd.setCursor(260, 30); extLcd.print("DUPE!");
     } else if (dupKind == 2) {
         extLcd.setTextColor(TFT_ORANGE, TFT_BLACK);
-        extLcd.setCursor(180, 30); extLcd.print("gia' lavorato (altra banda/modo)");
+        extLcd.setCursor(180, 30); extLcd.print(T("gia' lavorato (altra banda/modo)", "worked before (other band/mode)"));
     }
     uint16_t cc = dupKind == 1 ? TFT_RED : (logInputPos == 0 ? TFT_GREEN : TFT_WHITE);
     extLcd.setTextSize(4);
@@ -9438,10 +9440,10 @@ void drawLogExt(bool full) {
     extLcd.setTextSize(2);
     extLcd.setTextColor(logInputPos == 1 ? TFT_GREEN : TFT_WHITE, TFT_BLACK);
     extLcd.setCursor(10, 94);
-    extLcd.printf("RST inv %s%s", logRstS, logInputPos == 1 ? "_" : "");
+    extLcd.printf(T("RST inv %s%s", "RST sent %s%s"), logRstS, logInputPos == 1 ? "_" : "");
     extLcd.setTextColor(logInputPos == 2 ? TFT_GREEN : TFT_WHITE, TFT_BLACK);
     extLcd.setCursor(176, 94);
-    extLcd.printf("ric %s%s", logRstR, logInputPos == 2 ? "_" : "");
+    extLcd.printf(T("ric %s%s", "rcvd %s%s"), logRstR, logInputPos == 2 ? "_" : "");
 
     // Frequenza
     extLcd.fillRect(0, 116, 320, 20, TFT_BLACK);
@@ -9455,8 +9457,8 @@ void drawLogExt(bool full) {
     extLcd.setTextSize(2);
     extLcd.setTextColor(logInputPos == 4 ? TFT_GREEN : TFT_WHITE, TFT_BLACK);
     extLcd.setCursor(10, 142);
-    if (logContest) extLcd.printf("Modo:<%s> S/N%03d", logMode, contestSerial);
-    else extLcd.printf("Modo: < %s >", logMode);
+    if (logContest) extLcd.printf(T("Modo:<%s> S/N%03d", "Mode:<%s> S/N%03d"), logMode, contestSerial);
+    else extLcd.printf(T("Modo: < %s >", "Mode: < %s >"), logMode);
 
     // POTA/SOTA badge se nominativo in uno spot, altrimenti (in Contest) lo scambio ricevuto
     int sage;
@@ -9478,7 +9480,7 @@ void drawLogExt(bool full) {
         extLcd.setTextSize(1);
         extLcd.setTextColor(sel ? TFT_BLACK : TFT_WHITE, sel ? TFT_GREEN : TFT_BLACK);
         extLcd.setCursor(204, 142);
-        extLcd.printf("%.9s ric:", logExchTypeName(logExchType));
+        extLcd.printf(T("%.9s ric:", "%.9s rcvd:"), logExchTypeName(logExchType));
         extLcd.setCursor(204, 152);
         extLcd.printf("%s%s", logExchR, sel ? "_" : "");
     }
@@ -9491,17 +9493,17 @@ void drawLogExt(bool full) {
     extLcd.setTextSize(2);
     extLcd.setTextColor(selSave ? TFT_BLACK : TFT_CYAN, sb);
     extLcd.setCursor(100, 170);
-    extLcd.print("[ SALVA QSO ]");
+    extLcd.print(T("[ SALVA QSO ]", "[ SAVE QSO ]"));
 
     // Lista ultimi QSO (3 righe, lascia liberi gli ultimi 24 px per l'avviso/hint)
     extLcd.fillRect(0, 192, 320, 39, TFT_BLACK);
     extLcd.setTextSize(1);
     extLcd.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
-    extLcd.setCursor(4, 193); extLcd.print("Ultimi QSO di oggi:");
+    extLcd.setCursor(4, 193); extLcd.print(T("Ultimi QSO di oggi:", "Today's last QSOs:"));
     {
         int Y, M, D, h, mi, s2; clockNow(Y, M, D, h, mi, s2);
         int tot = countTotalToday(dateInt(Y, M, D));
-        char tb[16]; snprintf(tb, sizeof(tb), "Totale: %d", tot);
+        char tb[16]; snprintf(tb, sizeof(tb), T("Totale: %d", "Total: %d"), tot);
         extLcd.setTextColor(TFT_WHITE, TFT_BLACK);
         int tw = extLcd.textWidth(tb);
         extLcd.setCursor(316 - tw, 193); extLcd.print(tb);
@@ -9518,7 +9520,7 @@ void drawLogExt(bool full) {
     }
     if (shown == 0) {
         extLcd.setTextColor(TFT_DARKGREY, TFT_BLACK);
-        extLcd.setCursor(4, 210); extLcd.print("(nessuno)");
+        extLcd.setCursor(4, 210); extLcd.print(T("(nessuno)", "(none)"));
     }
 
     // Avvisi: sopra alla riga generica dei suggerimenti (che drawHint() scrive per ultima)
@@ -9529,7 +9531,7 @@ void drawLogExt(bool full) {
     } else if (logEditing) {
         extLcd.fillRect(0, 222, 320, 10, TFT_BLACK);
         extLcd.setTextColor(TFT_YELLOW, TFT_BLACK);
-        extLcd.setCursor(4, 222); extLcd.print("Correzione: SALVA sostituisce, ESC annulla");
+        extLcd.setCursor(4, 222); extLcd.print(T("Correzione: SALVA sostituisce, ESC annulla", "Edit: SAVE replaces, ESC cancels"));
     }
 }
 
@@ -9563,7 +9565,7 @@ void drawLogStatsExt() {
     extLcd.setTextSize(2);
     extLcd.setTextColor(TFT_YELLOW, 0x0841);
     extLcd.setCursor(4, 4);
-    extLcd.printf("Statistiche %02d/%02d/%02d", D, M, Y % 100);
+    extLcd.printf(T("Statistiche %02d/%02d/%02d", "Statistics %02d/%02d/%02d"), D, M, Y % 100);
 
     // Grosso contatore 0/10
     bool done = valid >= 10;
@@ -9574,7 +9576,7 @@ void drawLogStatsExt() {
     if (done) {
         extLcd.setTextSize(2);
         extLcd.setTextColor(TFT_GREEN, TFT_BLACK);
-        extLcd.drawCentreString("ATTIVAZIONE OK!", 160, 86);
+        extLcd.drawCentreString(T("ATTIVAZIONE OK!", "ACTIVATION OK!"), 160, 86);
     }
 
     // Barra progresso
@@ -9586,24 +9588,24 @@ void drawLogStatsExt() {
     extLcd.setTextSize(2);
     extLcd.setTextColor(TFT_WHITE, TFT_BLACK);
     extLcd.setCursor(10, 134);
-    extLcd.printf("Totale %d  Dupe %d", total, total - valid);
+    extLcd.printf(T("Totale %d  Dupe %d", "Total %d  Dupe %d"), total, total - valid);
 
     // Bande e modi
     extLcd.setTextColor(TFT_CYAN, TFT_BLACK);
     extLcd.setCursor(10, 156);
-    extLcd.print("Bande ");
+    extLcd.print(T("Bande ", "Bands "));
     for (int k = 0; k < nb && k < 4; k++) {
         extLcd.printf("%s:%d ", strlen(bands[k]) > 0 ? bands[k] : "?", bandCnt[k]);
     }
     extLcd.setCursor(10, 176);
-    extLcd.print("Modi  ");
+    extLcd.print(T("Modi  ", "Modes "));
     for (int k = 0; k < nm; k++) extLcd.printf("%s:%d ", modes[k], modeCnt[k]);
 
     // Ultimi QSO
     extLcd.setTextSize(1);
     extLcd.setTextColor(statsMsg.length() ? statsMsgColor : TFT_YELLOW, TFT_BLACK);
     extLcd.setCursor(10, 198);
-    extLcd.print(statsMsg.length() ? statsMsg.c_str() : "Ultimi QSO (rosso = dupe):");
+    extLcd.print(statsMsg.length() ? statsMsg.c_str() : T("Ultimi QSO (rosso = dupe):", "Last QSOs (red = dupe):"));
     int shown = 0;
     for (int i = qsoLogCount - 1; i >= 0 && shown < 4; i--, shown++) {
         extLcd.setTextColor(isValidQso(i) ? TFT_WHITE : TFT_RED, TFT_BLACK);
@@ -9616,7 +9618,7 @@ void drawLogStatsExt() {
         extLcd.fillRect(0, 50, 320, 160, TFT_BLACK);
         extLcd.setTextSize(3);
         extLcd.setTextColor(TFT_RED, TFT_BLACK);
-        extLcd.drawCentreString("Annullare ultimo QSO?", 160, 80);
+        extLcd.drawCentreString(T("Annullare ultimo QSO?", "Delete last QSO?"), 160, 80);
         char b2[48];
         snprintf(b2, sizeof(b2), "%s %s %s", lastQso.call, lastQso.freq, lastQso.mode);
         extLcd.setTextSize(2);
@@ -9624,7 +9626,7 @@ void drawLogStatsExt() {
         extLcd.drawCentreString(b2, 160, 140);
         extLcd.setTextSize(2);
         extLcd.setTextColor(TFT_YELLOW, TFT_BLACK);
-        extLcd.drawCentreString("INVIO = si    ESC = no", 160, 190);
+        extLcd.drawCentreString(T("INVIO = si    ESC = no", "ENTER = yes   ESC = no"), 160, 190);
     }
 }
 
@@ -9679,11 +9681,11 @@ void drawLogScreen() {
     SCR.setTextSize(1.5f);
     SCR.setCursor(10, 40);
     SCR.setTextColor(logInputPos == 1 ? TFT_GREEN : TFT_WHITE, TFT_BLACK);
-    SCR.printf("RST inv %s%s", logRstS, logInputPos == 1 ? "_" : "");
+    SCR.printf(T("RST inv %s%s", "RST sent %s%s"), logRstS, logInputPos == 1 ? "_" : "");
     SCR.setTextColor(TFT_WHITE, TFT_BLACK);
     SCR.print("   ");
     SCR.setTextColor(logInputPos == 2 ? TFT_GREEN : TFT_WHITE, TFT_BLACK);
-    SCR.printf("ric %s%s", logRstR, logInputPos == 2 ? "_" : "");
+    SCR.printf(T("ric %s%s", "rcvd %s%s"), logRstR, logInputPos == 2 ? "_" : "");
     SCR.setTextSize(1);
 
     {
@@ -9695,8 +9697,8 @@ void drawLogScreen() {
         printFit(10, 58, 1.5f, 226, buf);
     }
 
-    if (logContest) snprintf(buf, sizeof(buf), "Modo: < %s >  S/N %03d", logMode, contestSerial);
-    else snprintf(buf, sizeof(buf), "Modo: < %s >", logMode);
+    if (logContest) snprintf(buf, sizeof(buf), T("Modo: < %s >  S/N %03d", "Mode: < %s >  S/N %03d"), logMode, contestSerial);
+    else snprintf(buf, sizeof(buf), T("Modo: < %s >", "Mode: < %s >"), logMode);
     SCR.setTextColor(logInputPos == 4 ? TFT_GREEN : TFT_WHITE, TFT_BLACK);
     printFit(10, 76, 1.5f, 226, buf);
 
@@ -9719,13 +9721,13 @@ void drawLogScreen() {
     int ySave = 94;
     if (logContest) {
         ySave = 108;
-        snprintf(buf, sizeof(buf), "%s ric %s%s", logExchTypeName(logExchType), logExchR, logInputPos == 5 ? "_" : "");
+        snprintf(buf, sizeof(buf), T("%s ric %s%s", "%s rcvd %s%s"), logExchTypeName(logExchType), logExchR, logInputPos == 5 ? "_" : "");
         SCR.setTextColor(logInputPos == 5 ? TFT_GREEN : TFT_WHITE, TFT_BLACK);
         printFit(10, 94, 1.25f, 226, buf);
     }
     bool selSave = logInputPos == logEntrySavePos();
     SCR.setTextColor(selSave ? TFT_BLACK : TFT_CYAN, selSave ? TFT_CYAN : TFT_BLACK);
-    printFit(10, ySave, 1.5f, 226, "[ SALVA QSO ]");
+    printFit(10, ySave, 1.5f, 226, T("[ SALVA QSO ]", "[ SAVE QSO ]"));
     int yMsg = logContest ? 122 : 110;
 
     if (showSaveNotification) {
@@ -9733,16 +9735,16 @@ void drawLogScreen() {
         printFit(10, yMsg, 1.25f, 226, notifyMsg.c_str());
     } else if (logEditing) {
         SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-        printFit(10, yMsg, 1.25f, 226, "CORREZIONE: SALVA sostituisce, ESC annulla");
+        printFit(10, yMsg, 1.25f, 226, T("CORREZIONE: SALVA sostituisce, ESC annulla", "EDIT: SAVE replaces, ESC cancels"));
     } else if (dupKind != 0 && dupIdx >= 0) {
         snprintf(buf, sizeof(buf), "%s %s %s %02d:%02d",
-                 dupKind == 1 ? "GIA' IN LOG:" : "Lavorato oggi:",
+                 dupKind == 1 ? T("GIA' IN LOG:", "ALREADY LOGGED:") : T("Lavorato oggi:", "Worked today:"),
                  qsoLog[dupIdx].band, qsoLog[dupIdx].mode,
                  qsoLog[dupIdx].hhmm / 100, qsoLog[dupIdx].hhmm % 100);
         SCR.setTextColor(dupKind == 1 ? TFT_RED : TFT_YELLOW, TFT_BLACK);
         printFit(10, yMsg, 1.25f, 226, buf);
     }
-    drawHint(K_UP K_DN " INVIO TAB=stat ESC");
+    drawHint(T(K_UP K_DN " INVIO TAB=stat ESC", K_UP K_DN " ENTER TAB=stats ESC"));
 }
 
 void handleLogInput() {
@@ -9755,7 +9757,7 @@ void handleLogInput() {
             memset(logCallsign, 0, sizeof(logCallsign));
             setDefaultRst();
             logInputPos = 0;
-            notify("Correzione annullata", TFT_ORANGE);
+            notify(T("Correzione annullata", "Edit cancelled"), TFT_ORANGE);
             needsRedraw = true;
             return;
         }
@@ -9792,12 +9794,12 @@ void handleLogInput() {
             logInputPos++;
         } else {
             if (strlen(logCallsign) == 0) {
-                notify("Callsign vuoto!", TFT_RED);
+                notify(T("Callsign vuoto!", "Callsign empty!"), TFT_RED);
             } else {
                 bool wasEdit = logEditing;
                 LastQso old = lastQso;
                 if (wasEdit && !undoLastQso()) {         // correzione: prima si toglie il vecchio record
-                    notify("Correzione impossibile (SD)", TFT_RED);
+                    notify(T("Correzione impossibile (SD)", "Edit failed (SD)"), TFT_RED);
                     logEditing = false;
                     needsRedraw = true;
                     return;
@@ -9813,12 +9815,12 @@ void handleLogInput() {
                     memset(logExchR, 0, sizeof(logExchR));
                     setDefaultRst();
                     logInputPos = 0;
-                    if (wasEdit) notify("QSO corretto", TFT_GREEN);
-                    else if (dk == 1) notify("DUPE salvato (non conta)", TFT_ORANGE);
-                    else if (getBandFromFreq(freqMhzFromInput()).length() == 0) notify("Salvato, freq fuori banda?", TFT_YELLOW);
-                    else notify("QSO salvato in /LOG", TFT_GREEN);
+                    if (wasEdit) notify(T("QSO corretto", "QSO corrected"), TFT_GREEN);
+                    else if (dk == 1) notify(T("DUPE salvato (non conta)", "DUPE saved (not counted)"), TFT_ORANGE);
+                    else if (getBandFromFreq(freqMhzFromInput()).length() == 0) notify(T("Salvato, freq fuori banda?", "Saved, freq out of band?"), TFT_YELLOW);
+                    else notify(T("QSO salvato in /LOG", "QSO saved in /LOG"), TFT_GREEN);
                 } else {
-                    notify("ERRORE SD! QSO non salvato", TFT_RED);
+                    notify(T("ERRORE SD! QSO non salvato", "SD ERROR! QSO not saved"), TFT_RED);
                 }
             }
         }
@@ -9991,12 +9993,12 @@ void drawLogStats() {
     SCR.setTextSize(1);
     SCR.setCursor(5, 3);
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-    SCR.printf("Statistiche %02d/%02d/%02d UTC", D, M, Y % 100);
+    SCR.printf(T("Statistiche %02d/%02d/%02d UTC", "Statistics %02d/%02d/%02d UTC"), D, M, Y % 100);
 
     bool done = valid >= 10;
     SCR.setCursor(5, 16);
     SCR.setTextColor(done ? TFT_GREEN : TFT_WHITE, TFT_BLACK);
-    SCR.printf("QSO validi: %d/10%s", valid, done ? "  ATTIVAZIONE OK!" : "");
+    SCR.printf(T("QSO validi: %d/10%s", "Valid QSOs: %d/10%s"), valid, done ? T("  ATTIVAZIONE OK!", "  ACTIVATION OK!") : "");
 
     SCR.drawRect(5, 27, 230, 8, TFT_LIGHTGREY);
     int fillW = (min(valid, 10) * 228) / 10;
@@ -10004,9 +10006,9 @@ void drawLogStats() {
 
     SCR.setCursor(5, 40);
     SCR.setTextColor(TFT_WHITE, TFT_BLACK);
-    SCR.printf("Totale: %d   Dupe: %d", total, total - valid);
+    SCR.printf(T("Totale: %d   Dupe: %d", "Total: %d   Dupe: %d"), total, total - valid);
 
-    String bl = "Bande: ";
+    String bl = T("Bande: ", "Bands: ");
     for (int k = 0; k < nb && k < 5; k++) {
         bl += (strlen(bands[k]) > 0 ? bands[k] : "?");
         bl += ":" + String(bandCnt[k]) + " ";
@@ -10015,14 +10017,14 @@ void drawLogStats() {
     SCR.setTextColor(TFT_CYAN, TFT_BLACK);
     SCR.print(bl);
 
-    String ml = "Modi: ";
+    String ml = T("Modi: ", "Modes: ");
     for (int k = 0; k < nm; k++) ml += String(modes[k]) + ":" + String(modeCnt[k]) + " ";
     SCR.setCursor(5, 64);
     SCR.print(ml);
 
     SCR.setCursor(5, 76);
     SCR.setTextColor(statsMsg.length() ? statsMsgColor : TFT_YELLOW, TFT_BLACK);
-    SCR.print(statsMsg.length() ? statsMsg.c_str() : "Ultimi QSO (rosso = dupe):");
+    SCR.print(statsMsg.length() ? statsMsg.c_str() : T("Ultimi QSO (rosso = dupe):", "Last QSOs (red = dupe):"));
     int shown = 0;
     for (int i = qsoLogCount - 1; i >= 0 && shown < 4; i--, shown++) {
         SCR.setCursor(5, 86 + shown * 10);
@@ -10033,15 +10035,15 @@ void drawLogStats() {
     if (statsMode == 1) {                                  // conferma annullamento dell'ultimo QSO
         SCR.fillRect(0, 76, 240, 48, TFT_BLACK);
         SCR.setTextColor(TFT_RED, TFT_BLACK);
-        printFit(5, 80, 1.5f, 230, "Annullare ultimo QSO?");
+        printFit(5, 80, 1.5f, 230, T("Annullare ultimo QSO?", "Delete last QSO?"));
         char b2[48];
         snprintf(b2, sizeof(b2), "%s %s %s", lastQso.call, lastQso.freq, lastQso.mode);
         SCR.setTextColor(TFT_WHITE, TFT_BLACK);
         printFit(5, 98, 1.25f, 230, b2);
-        drawHint("INVIO = si, annulla    ESC = no");
+        drawHint(T("INVIO = si, annulla    ESC = no", "ENTER = yes, delete   ESC = no"));
         return;
     }
-    drawHint("U annulla ultimo  C correggi  ESC");
+    drawHint(T("U annulla ultimo  C correggi  ESC", "U delete last  C edit  ESC"));
 }
 
 void handleLogStatsInput() {
@@ -10051,7 +10053,7 @@ void handleLogStatsInput() {
         if (kb.isKeyPressed(KEY_ENTER)) {
             bool ok = undoLastQso();
             statsMode = 0;
-            statsMsg = ok ? "Ultimo QSO annullato" : "Annullamento fallito (SD)";
+            statsMsg = ok ? T("Ultimo QSO annullato", "Last QSO deleted") : T("Annullamento fallito (SD)", "Delete failed (SD)");
             statsMsgColor = ok ? TFT_GREEN : TFT_RED;
             needsRedraw = true;
         } else if (escPressed()) {
@@ -10062,13 +10064,13 @@ void handleLogStatsInput() {
     }
     if (kb.isKeyPressed('u') || kb.isKeyPressed('U')) {
         if (lastQso.valid) statsMode = 1;
-        else { statsMsg = "Nessun QSO da annullare"; statsMsgColor = TFT_ORANGE; }
+        else { statsMsg = T("Nessun QSO da annullare", "No QSO to delete"); statsMsgColor = TFT_ORANGE; }
         needsRedraw = true;
         return;
     }
     if (kb.isKeyPressed('c') || kb.isKeyPressed('C')) {
         if (beginEditLastQso()) { statsMsg = ""; currentAppState = APP_LOG_ENTRY; }
-        else { statsMsg = "Nessun QSO da correggere"; statsMsgColor = TFT_ORANGE; }
+        else { statsMsg = T("Nessun QSO da correggere", "No QSO to edit"); statsMsgColor = TFT_ORANGE; }
         needsRedraw = true;
         return;
     }
@@ -10241,7 +10243,7 @@ void drawCwSel() {
     SCR.setTextSize(2);
     SCR.setTextColor(TFT_CYAN, TFT_BLACK);
     SCR.print("CW Trainer");
-    const char* names[3] = {"RX  Ricezione", "TX  Trasmissione", "Setting CW"};
+    const char* names[3] = {T("RX  Ricezione", "RX  Receive"), T("TX  Trasmissione", "TX  Transmit"), T("Setting CW", "CW settings")};
     for (int i = 0; i < 3; i++) {
         SCR.setTextSize(2);
         SCR.setCursor(10, 32 + i * 26);
@@ -10253,7 +10255,7 @@ void drawCwSel() {
     SCR.setCursor(10, 110);
     SCR.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
     SCR.printf("TX %d WPM  %d Hz", txWpm, txToneHz);
-    drawHint(K_UP K_DN " | INVIO | ESC");
+    drawHint(T(K_UP K_DN " | INVIO | ESC", K_UP K_DN " | ENTER | ESC"));
 }
 
 void handleCwSelInput() {
@@ -10287,7 +10289,7 @@ void drawTxMenu() {
         SCR.print(txModeNames[i]);
     }
     SCR.setTextSize(1);
-    drawHint(K_UP K_DN " | INVIO | ESC");
+    drawHint(T(K_UP K_DN " | INVIO | ESC", K_UP K_DN " | ENTER | ESC"));
 }
 
 void handleTxMenuInput() {
@@ -10320,15 +10322,15 @@ void drawCwMenu() {
 
         if (i == 0) {
             const char* modeStr = "Standard";
-            if (currentTrainingMode == MODE_GROUPS_5) modeStr = "Gruppi da 5";
+            if (currentTrainingMode == MODE_GROUPS_5) modeStr = T("Gruppi da 5", "Groups of 5");
             else if (currentTrainingMode == MODE_CALLSIGNS) modeStr = "Callsign";
             else if (currentTrainingMode == MODE_KOCH) modeStr = "Koch";
-            SCR.printf("Modo: < %s >", modeStr);
+            SCR.printf(T("Modo: < %s >", "Mode: < %s >"), modeStr);
         } else if (i == 1) {
-            if (currentTrainingMode == MODE_KOCH) SCR.printf("Livello Koch: < %d >", kochLevel);
-            else SCR.print("Simboli / QSO");
+            if (currentTrainingMode == MODE_KOCH) SCR.printf(T("Livello Koch: < %d >", "Koch level: < %d >"), kochLevel);
+            else SCR.print(T("Simboli / QSO", "Symbols / QSO"));
         }
-        else SCR.print(">> AVVIA ALLENAMENTO <<");
+        else SCR.print(T(">> AVVIA ALLENAMENTO <<", ">> START TRAINING <<"));
     }
 
     SCR.setTextSize(1.25f);
@@ -10346,9 +10348,9 @@ void drawCwMenu() {
     } else if (useCustomChars) {
         SCR.setCursor(10, 112);
         SCR.setTextColor(TFT_GREEN, TFT_BLACK);
-        SCR.printf("Custom attivo: %s", customCharsString.c_str());
+        SCR.printf(T("Custom attivo: %s", "Custom active: %s"), customCharsString.c_str());
     }
-    drawHint(K_UP K_DN " | " K_LF K_RT " modo/livello | INVIO | ESC");
+    drawHint(T(K_UP K_DN " | " K_LF K_RT " modo/livello | INVIO | ESC", K_UP K_DN " | " K_LF K_RT " mode/level | ENTER | ESC"));
 }
 
 void handleCwMenuInput() {
@@ -10394,7 +10396,7 @@ void drawSettingsMenu() {
     SCR.setTextSize(1);
     SCR.setCursor(5, 3);
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-    SCR.print("Setting CW");
+    SCR.print(T("Setting CW", "CW settings"));
 
     SCR.setTextSize(1.25f);
     for (int r = 0; r < 8; r++) {
@@ -10404,30 +10406,30 @@ void drawSettingsMenu() {
         if (i == settingsIndex) SCR.setTextColor(TFT_BLACK, TFT_GREEN);
         else SCR.setTextColor(TFT_WHITE, TFT_BLACK);
         switch (i) {
-        case 0: SCR.printf("Velocita' carattere: %d WPM ", charWpm); break;
-        case 1: SCR.printf("Velocita' effettiva: %d WPM ", effWpm); break;
-        case 2: SCR.printf("Tono: %d Hz ", toneHz); break;
+        case 0: SCR.printf(T("Velocita' carattere: %d WPM ", "Character speed: %d WPM "), charWpm); break;
+        case 1: SCR.printf(T("Velocita' effettiva: %d WPM ", "Effective speed: %d WPM "), effWpm); break;
+        case 2: SCR.printf(T("Tono: %d Hz ", "Tone: %d Hz "), toneHz); break;
         case 3: SCR.printf("Volume: %d ", volumeLevel); break;
-        case 4: SCR.printf("Attesa iniziale: %d s ", startDelaySec); break;
-        case 5: SCR.printf("Durata sessione: %d s ", durationSec); break;
-        case 6: SCR.printf("Auto-velocita': %s ", autoSpeed ? "SI" : "NO"); break;
-        case 7: SCR.printf("Prefisso VVV=AR: %s ", vvvPrefixEnabled ? "SI" : "NO"); break;
-        case 8: SCR.printf("Invio automatico: %s ", autoEnter ? "SI" : "NO"); break;
-        case 9: SCR.printf("TX Keyer: %s ", keyMode == 0 ? "Iambic B" : (keyMode == 1 ? "Iambic A" : "Tasto vert.")); break;
-        case 10: SCR.printf("TX Inverti paddle: %s ", keySwap ? "SI" : "NO"); break;
-        case 11: SCR.printf("TX Pin punto: G%d ", keyDitPin); break;
-        case 12: SCR.printf("TX Pin linea: G%d ", keyDahPin); break;
-        case 13: SCR.printf("TX Velocita': %d WPM ", txWpm); break;
-        case 14: SCR.printf("TX Tono: %d Hz ", txToneHz); break;
+        case 4: SCR.printf(T("Attesa iniziale: %d s ", "Start delay: %d s "), startDelaySec); break;
+        case 5: SCR.printf(T("Durata sessione: %d s ", "Session length: %d s "), durationSec); break;
+        case 6: SCR.printf(T("Auto-velocita': %s ", "Auto speed: %s "), autoSpeed ? T("SI", "YES") : "NO"); break;
+        case 7: SCR.printf(T("Prefisso VVV=AR: %s ", "VVV=AR prefix: %s "), vvvPrefixEnabled ? T("SI", "YES") : "NO"); break;
+        case 8: SCR.printf(T("Invio automatico: %s ", "Auto enter: %s "), autoEnter ? T("SI", "YES") : "NO"); break;
+        case 9: SCR.printf("TX Keyer: %s ", keyMode == 0 ? "Iambic B" : (keyMode == 1 ? "Iambic A" : T("Tasto vert.", "Straight key"))); break;
+        case 10: SCR.printf(T("TX Inverti paddle: %s ", "TX Swap paddle: %s "), keySwap ? T("SI", "YES") : "NO"); break;
+        case 11: SCR.printf(T("TX Pin punto: G%d ", "TX Dit pin: G%d "), keyDitPin); break;
+        case 12: SCR.printf(T("TX Pin linea: G%d ", "TX Dah pin: G%d "), keyDahPin); break;
+        case 13: SCR.printf(T("TX Velocita': %d WPM ", "TX Speed: %d WPM "), txWpm); break;
+        case 14: SCR.printf(T("TX Tono: %d Hz ", "TX Tone: %d Hz "), txToneHz); break;
         case 15: SCR.printf("TX Volume: %d ", txVolume); break;
-        case 16: SCR.printf("TX Durata: %d s ", txDurSec); break;
-        case 17: SCR.printf("TX Auto-velocita': %s ", txAutoSpeed ? "SI" : "NO"); break;
+        case 16: SCR.printf(T("TX Durata: %d s ", "TX Length: %d s "), txDurSec); break;
+        case 17: SCR.printf(T("TX Auto-velocita': %s ", "TX Auto speed: %s "), txAutoSpeed ? T("SI", "YES") : "NO"); break;
         }
     }
     SCR.setTextSize(1);
-    if (settingsIndex >= 13) drawHint(K_UP K_DN " voce | " K_LF K_RT " valore | SPAZIO=prova TX");
-    else if (settingsIndex >= 11) drawHint(K_UP K_DN " voce | " K_LF K_RT " valore | Grove G1 G2");
-    else drawHint(K_UP K_DN " voce | " K_LF K_RT " valore | SPAZIO=prova");
+    if (settingsIndex >= 13) drawHint(T(K_UP K_DN " voce | " K_LF K_RT " valore | SPAZIO=prova TX", K_UP K_DN " item | " K_LF K_RT " value | SPACE=test TX"));
+    else if (settingsIndex >= 11) drawHint(T(K_UP K_DN " voce | " K_LF K_RT " valore | Grove G1 G2", K_UP K_DN " item | " K_LF K_RT " value | Grove G1 G2"));
+    else drawHint(T(K_UP K_DN " voce | " K_LF K_RT " valore | SPAZIO=prova", K_UP K_DN " item | " K_LF K_RT " value | SPACE=test"));
 }
 
 void handleSettingsInput() {
@@ -10493,10 +10495,10 @@ void drawCharSelectMenu() {
     SCR.setCursor(5, 3);
     SCR.setTextSize(1);
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-    SCR.print("Seleziona simboli");
+    SCR.print(T("Seleziona simboli", "Select symbols"));
 
     const char* catNames[] = {
-        "1. Lettere (A-Z)", "2. Numeri (0-9)", "3. Punteggiatura", "4. Abbreviazioni CW", "5. Lettere custom"
+        T("1. Lettere (A-Z)", "1. Letters (A-Z)"), T("2. Numeri (0-9)", "2. Numbers (0-9)"), T("3. Punteggiatura", "3. Punctuation"), T("4. Abbreviazioni CW", "4. CW abbreviations"), T("5. Lettere custom", "5. Custom letters")
     };
     bool catStatus[4] = {false, false, false, false};
     for (int i = 0; i < totalItemsCount; i++)
@@ -10517,8 +10519,8 @@ void drawCharSelectMenu() {
     SCR.setTextSize(1);
     SCR.setCursor(10, 108);
     SCR.setTextColor(TFT_CYAN, TFT_BLACK);
-    SCR.print("Custom: INVIO modifica la lista");
-    drawHint(K_UP K_DN " | SPAZIO on/off | ESC");
+    SCR.print(T("Custom: INVIO modifica la lista", "Custom: ENTER edits the list"));
+    drawHint(T(K_UP K_DN " | SPAZIO on/off | ESC", K_UP K_DN " | SPACE on/off | ESC"));
 }
 
 void handleCharSelectInput() {
@@ -10558,18 +10560,18 @@ void drawCustomInputScreen() {
     SCR.setCursor(5, 5);
     SCR.setTextSize(1.25f);
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-    SCR.print("Lettere / numeri custom");
+    SCR.print(T("Lettere / numeri custom", "Custom letters / numbers"));
 
     SCR.setTextColor(TFT_WHITE, TFT_BLACK);
-    printFit(10, 30, 1.25f, 226, "Digita i caratteri da allenare:");
+    printFit(10, 30, 1.25f, 226, T("Digita i caratteri da allenare:", "Type the characters to train:"));
 
     String t = customCharsString + "_";
     SCR.setTextColor(TFT_GREEN, TFT_BLACK);
     printFit(10, 56, 3.0f, 226, t.c_str());
 
     SCR.setTextColor(TFT_CYAN, TFT_BLACK);
-    printFit(10, 102, 1.25f, 226, "INVIO salva e attiva");
-    drawHint("CANC=cancella | INVIO | ESC");
+    printFit(10, 102, 1.25f, 226, T("INVIO salva e attiva", "ENTER saves and enables"));
+    drawHint(T("CANC=cancella | INVIO | ESC", "DEL=delete | ENTER | ESC"));
 }
 
 void handleCustomInput() {
@@ -10820,7 +10822,7 @@ void saveTxSessionToSD() {
 static void txDrawHeader(long remain) {
     SCR.fillRect(0, 0, 204, 18, TFT_BLACK);
     char hb[56];
-    if (txMode == 0) snprintf(hb, sizeof(hb), "TX libero %dWPM %dHz %s", curChar(), txToneHz, keyMode == 0 ? "Iamb.B" : (keyMode == 1 ? "Iamb.A" : "Tasto"));
+    if (txMode == 0) snprintf(hb, sizeof(hb), T("TX libero %dWPM %dHz %s", "TX free %dWPM %dHz %s"), curChar(), txToneHz, keyMode == 0 ? "Iamb.B" : (keyMode == 1 ? "Iamb.A" : T("Tasto", "Key")));
     else if (remain >= 0) snprintf(hb, sizeof(hb), "%s %dWPM %dHz %lds OK:%d ER:%d", txModeShort[txMode], curChar(), txToneHz, remain, correctAnswers, wrongAnswers);
     else snprintf(hb, sizeof(hb), "%s %dWPM %dHz OK:%d ER:%d", txModeShort[txMode], curChar(), txToneHz, correctAnswers, wrongAnswers);
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
@@ -10830,9 +10832,9 @@ static void txDrawHeader(long remain) {
 static void txDrawStatic(long remain) {
     SCR.fillScreen(TFT_BLACK);
     txDrawHeader(remain);
-    if (txMode == 0) drawHint(K_LF K_RT "WPM " K_UP K_DN "Hz | DEL canc | INVIO azzera | ESC");
-    else if (txMode == 4) drawHint("INVIO=invia DEL=canc " K_LF K_RT "WPM " K_UP K_DN "Hz ESC");
-    else drawHint("SPAZIO=ripeti INVIO=invia " K_LF K_RT "WPM " K_UP K_DN "Hz");
+    if (txMode == 0) drawHint(T(K_LF K_RT "WPM " K_UP K_DN "Hz | DEL canc | INVIO azzera | ESC", K_LF K_RT "WPM " K_UP K_DN "Hz | DEL del | ENTER clear | ESC"));
+    else if (txMode == 4) drawHint(T("INVIO=invia DEL=canc " K_LF K_RT "WPM " K_UP K_DN "Hz ESC", "ENTER=send DEL=del " K_LF K_RT "WPM " K_UP K_DN "Hz ESC"));
+    else drawHint(T("SPAZIO=ripeti INVIO=invia " K_LF K_RT "WPM " K_UP K_DN "Hz", "SPACE=repeat ENTER=send " K_LF K_RT "WPM " K_UP K_DN "Hz"));
     batteryDraw();
 }
 
@@ -10902,11 +10904,11 @@ static void txFeedback(bool ok, const String& expDisp, const String& gotDisp) {
         }
         return;
     }
-    txMsg("ERRATO", TFT_RED, 3, 20);
+    txMsg(T("ERRATO", "WRONG"), TFT_RED, 3, 20);
     SCR.setTextColor(TFT_WHITE, TFT_BLACK);
     printFit(-1, 56, 2.0f, 232, expDisp.c_str());
     SCR.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
-    String g = String("hai: ") + gotDisp;
+    String g = String(T("hai: ", "you: ")) + gotDisp;
     printFit(-1, 82, 1.5f, 232, g.c_str());
     if (speedMsg.length() > 0) {
         SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
@@ -11053,7 +11055,7 @@ void runTxSession() {
             }
             keepTarget = false;
             if (say.length() > 0) {
-                txDrawInfo("Ascolta...", TFT_YELLOW);
+                txDrawInfo(T("Ascolta...", "Listen..."), TFT_YELLOW);
                 txDrawTyped("");
                 txDrawPartial(cur);
                 bool okp = playMorse(textToMorse(say));
@@ -11062,7 +11064,7 @@ void runTxSession() {
             }
             if (txMode == 4) txDrawInfo(expectDisp, TFT_WHITE);
             else if (txMode == 5) txDrawInfo(expectDisp, TFT_CYAN);
-            else txDrawInfo("Tocca a te", TFT_GREEN);
+            else txDrawInfo(T("Tocca a te", "Your turn"), TFT_GREEN);
             txDrawTyped("");
             txDrawPartial(cur);
             waiting = true;
@@ -11089,7 +11091,7 @@ void runTxSession() {
             if (txMode == 5 && ok) {
                 qsoStep++;
                 if (qsoStep >= 3) {
-                    txMsg("QSO completato!", TFT_GREEN, 2, 50);
+                    txMsg(T("QSO completato!", "QSO completed!"), TFT_GREEN, 2, 50);
                     delay(1500);
                     qsoStep = 0;
                     qsoCall = "";
@@ -11196,7 +11198,7 @@ static void kochIntro() {
     const char* mc = morseOfChar(c);
     SCR.fillScreen(TFT_BLACK);
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-    printFit(-1, 6, 1.5f, 230, "Nuovo carattere");
+    printFit(-1, 6, 1.5f, 230, T("Nuovo carattere", "New character"));
     SCR.setTextColor(TFT_WHITE, TFT_BLACK);
     printFit(-1, 30, 5.0f, 230, s);
     if (mc) {
@@ -11232,7 +11234,7 @@ void startTraining() {
     if (startDelaySec > 0) {
         SCR.fillScreen(TFT_BLACK);
         SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-        printFit(-1, 52, 2.5f, 230, "Ascolta CW...");
+        printFit(-1, 52, 2.5f, 230, T("Ascolta CW...", "Listen to CW..."));
         if (!cwWait(startDelaySec * 1000)) { currentAppState = APP_CW_MENU; needsRedraw = true; return; }
     }
     if (vvvPrefixEnabled) {
@@ -11358,8 +11360,8 @@ void drawListeningScreen() {
     SCR.fillScreen(TFT_BLACK);
     drawTrainHeader();
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-    printFit(-1, 52, 2.5f, 230, "Ascolta CW...");
-    drawHint("ESC=esci");
+    printFit(-1, 52, 2.5f, 230, T("Ascolta CW...", "Listen to CW..."));
+    drawHint(T("ESC=esci", "ESC=exit"));
     batteryDraw();
 }
 
@@ -11376,11 +11378,11 @@ void drawTrainingScreen() {
     SCR.fillScreen(TFT_BLACK);
     drawTrainHeader();
     SCR.setTextColor(TFT_GREEN, TFT_BLACK);
-    printFit(10, 28, 1.5f, 226, "Cosa hai sentito?");
+    printFit(10, 28, 1.5f, 226, T("Cosa hai sentito?", "What did you hear?"));
     String ui = userInputStr + "_";
     SCR.setTextColor(TFT_WHITE, TFT_BLACK);
     printFit(10, 58, 3.0f, 226, ui.c_str());
-    drawHint("INVIO TAB=ripeti ESC | Fn+" K_LF K_RT "WPM " K_UP K_DN "Hz");
+    drawHint(T("INVIO TAB=ripeti ESC | Fn+" K_LF K_RT "WPM " K_UP K_DN "Hz", "ENTER TAB=repeat ESC | Fn+" K_LF K_RT "WPM " K_UP K_DN "Hz"));
 }
 
 static void showFeedback(bool ok) {
@@ -11401,7 +11403,7 @@ static void showFeedback(bool ok) {
         return;
     }
     SCR.setTextColor(TFT_RED, TFT_BLACK);
-    SCR.drawCentreString("ERRATO", 120, 15, 1);
+    SCR.drawCentreString(T("ERRATO", "WRONG"), 120, 15, 1);
     SCR.setTextColor(TFT_WHITE, TFT_BLACK);
     printFit(-1, 52, 3.0f, 230, currentStringTarget.c_str());
     if (speedMsg.length() > 0) {
@@ -11536,22 +11538,22 @@ void drawReportScreen() {
 
     char b[56];
     SCR.setTextColor(TFT_WHITE, TFT_BLACK);
-    snprintf(b, sizeof(b), "Risposte: %d   Corrette: %d", totalProposed, correctAnswers);
+    snprintf(b, sizeof(b), T("Risposte: %d   Corrette: %d", "Answers: %d   Correct: %d"), totalProposed, correctAnswers);
     printFit(10, 28, 1.25f, 228, b);
     int pct = totalProposed > 0 ? (correctAnswers * 100) / totalProposed : 0;
-    snprintf(b, sizeof(b), "Errate: %d   Precisione: %d%%", wrongAnswers, pct);
+    snprintf(b, sizeof(b), T("Errate: %d   Precisione: %d%%", "Wrong: %d   Accuracy: %d%%"), wrongAnswers, pct);
     printFit(10, 41, 1.25f, 228, b);
     if (autoSpeed) snprintf(b, sizeof(b), "WPM: %d -> %d (max %d)", sessBaseChar, curChar(), sessPeak);
-    else snprintf(b, sizeof(b), "Velocita': %d/%d WPM", curChar(), curEff());
+    else snprintf(b, sizeof(b), T("Velocita': %d/%d WPM", "Speed: %d/%d WPM"), curChar(), curEff());
     printFit(10, 54, 1.25f, 228, b);
     if (reportTx && keyMode == 2 && txRhythmN > 0) {
-        snprintf(b, sizeof(b), "Ritmo del tasto: %d%%", (int)(100.0f - 100.0f * txRhythmSum / txRhythmN));
+        snprintf(b, sizeof(b), T("Ritmo del tasto: %d%%", "Keying rhythm: %d%%"), (int)(100.0f - 100.0f * txRhythmSum / txRhythmN));
         SCR.setTextColor(TFT_CYAN, TFT_BLACK);
         printFit(10, 65, 1.25f, 228, b);
     }
 
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-    printFit(10, 78, 1.25f, 228, "Piu' sbagliati:");
+    printFit(10, 78, 1.25f, 228, T("Piu' sbagliati:", "Most missed:"));
 
     int tmp[128];
     for (int i = 0; i < 128; i++) tmp[i] = errByChar[i];
@@ -11565,12 +11567,12 @@ void drawReportScreen() {
     }
     if (list.length() == 0) {
         SCR.setTextColor(TFT_GREEN, TFT_BLACK);
-        printFit(10, 92, 1.5f, 228, "nessuno!");
+        printFit(10, 92, 1.5f, 228, T("nessuno!", "none!"));
     } else {
         SCR.setTextColor(TFT_RED, TFT_BLACK);
         printFit(10, 92, 1.5f, 228, list.c_str());
     }
-    drawHint("INVIO o ESC = torna al menu");
+    drawHint(T("INVIO o ESC = torna al menu", "ENTER or ESC = back to menu"));
 }
 
 // ===== Display esterno: CW Trainer (listen / input / report) =====
@@ -11607,9 +11609,9 @@ static void cwExtHeader() {
     extLcd.setTextColor(TFT_LIGHTGREY, 0x0841);
     const char* mnm = "";
     switch (currentTrainingMode) {
-      case MODE_STANDARD: mnm = "Caratteri"; break;
-      case MODE_GROUPS_5: mnm = "Gruppi 5"; break;
-      case MODE_CALLSIGNS: mnm = "Nominativi"; break;
+      case MODE_STANDARD: mnm = T("Caratteri", "Characters"); break;
+      case MODE_GROUPS_5: mnm = T("Gruppi 5", "Groups 5"); break;
+      case MODE_CALLSIGNS: mnm = T("Nominativi", "Callsigns"); break;
       case MODE_KOCH: mnm = "Koch"; break;
     }
     if (currentTrainingMode == MODE_KOCH) {
@@ -11628,10 +11630,10 @@ void drawCwExt(bool full) {
         extLcd.fillRect(0, 36, 320, 160, TFT_BLACK);
         extLcd.setTextSize(5);
         extLcd.setTextColor(TFT_YELLOW, TFT_BLACK);
-        extLcd.drawCentreString("ASCOLTA", 160, 80);
+        extLcd.drawCentreString(T("ASCOLTA", "LISTEN"), 160, 80);
         extLcd.setTextSize(2);
         extLcd.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
-        extLcd.drawCentreString("Scrivi mentre senti", 160, 150);
+        extLcd.drawCentreString(T("Scrivi mentre senti", "Type while listening"), 160, 150);
         // mostra l'input catturato (anche in ascolto)
         if (userInputStr.length() > 0) {
             extLcd.fillRect(0, 180, 320, 24, TFT_BLACK);
@@ -11645,7 +11647,7 @@ void drawCwExt(bool full) {
         extLcd.fillRect(0, 36, 320, 170, TFT_BLACK);
         extLcd.setTextSize(2);
         extLcd.setTextColor(TFT_GREEN, TFT_BLACK);
-        extLcd.setCursor(10, 46); extLcd.print("Cosa hai sentito?");
+        extLcd.setCursor(10, 46); extLcd.print(T("Cosa hai sentito?", "What did you hear?"));
         extLcd.setTextSize(5);
         extLcd.setTextColor(TFT_WHITE, TFT_BLACK);
         String ui = userInputStr + "_";
@@ -11656,8 +11658,8 @@ void drawCwExt(bool full) {
     extLcd.fillRect(0, 220, 320, 20, TFT_BLACK);
     extLcd.setTextSize(1);
     extLcd.setTextColor(TFT_DARKGREY, TFT_BLACK);
-    if (trainPhase == PH_LISTEN) extLcd.drawCentreString("ESC=esci", 160, 226);
-    else extLcd.drawCentreString("INVIO=verifica  TAB=ripeti  ESC=esci  Fn+freccia WPM/Hz", 160, 226);
+    if (trainPhase == PH_LISTEN) extLcd.drawCentreString(T("ESC=esci", "ESC=exit"), 160, 226);
+    else extLcd.drawCentreString(T("INVIO=verifica  TAB=ripeti  ESC=esci  Fn+freccia WPM/Hz", "ENTER=check  TAB=repeat  ESC=exit  Fn+arrow WPM/Hz"), 160, 226);
 }
 
 void drawReportExt() {
@@ -11682,21 +11684,21 @@ void drawReportExt() {
     extLcd.drawCentreString(b, 160, 40);
     extLcd.setTextSize(2);
     extLcd.setTextColor(TFT_WHITE, TFT_BLACK);
-    extLcd.drawCentreString("precisione", 160, 100);
+    extLcd.drawCentreString(T("precisione", "accuracy"), 160, 100);
 
     // Dettagli
     extLcd.setTextSize(2);
     extLcd.setTextColor(TFT_WHITE, TFT_BLACK);
     extLcd.setCursor(10, 128);
-    extLcd.printf("Risposte %d  OK %d  Err %d", totalProposed, correctAnswers, wrongAnswers);
+    extLcd.printf(T("Risposte %d  OK %d  Err %d", "Answers %d  OK %d  Err %d"), totalProposed, correctAnswers, wrongAnswers);
     extLcd.setCursor(10, 150);
     if (autoSpeed) extLcd.printf("WPM %d -> %d (max %d)", sessBaseChar, curChar(), sessPeak);
-    else extLcd.printf("Velocita' %d/%d WPM", curChar(), curEff());
+    else extLcd.printf(T("Velocita' %d/%d WPM", "Speed %d/%d WPM"), curChar(), curEff());
 
     // Peggiori
     extLcd.setTextSize(2);
     extLcd.setTextColor(TFT_YELLOW, TFT_BLACK);
-    extLcd.setCursor(10, 180); extLcd.print("Piu' sbagliati:");
+    extLcd.setCursor(10, 180); extLcd.print(T("Piu' sbagliati:", "Most missed:"));
     int tmp[128]; for (int i = 0; i < 128; i++) tmp[i] = errByChar[i];
     String list = "";
     for (int k = 0; k < 6; k++) {
@@ -11707,13 +11709,13 @@ void drawReportExt() {
         tmp[best] = 0;
     }
     extLcd.setTextSize(2);
-    if (list.length() == 0) { extLcd.setTextColor(TFT_GREEN, TFT_BLACK); list = "nessuno!"; }
+    if (list.length() == 0) { extLcd.setTextColor(TFT_GREEN, TFT_BLACK); list = T("nessuno!", "none!"); }
     else extLcd.setTextColor(TFT_RED, TFT_BLACK);
     extLcd.setCursor(10, 202); extLcd.print(list);
 
     extLcd.setTextSize(1);
     extLcd.setTextColor(TFT_DARKGREY, TFT_BLACK);
-    extLcd.drawCentreString("INVIO o ESC = menu", 160, 230);
+    extLcd.drawCentreString(T("INVIO o ESC = menu", "ENTER or ESC = menu"), 160, 230);
 }
 
 
@@ -11750,17 +11752,17 @@ void drawLoopMenu() {
     SCR.setCursor(5, 4);
     SCR.setTextSize(1);
     SCR.setTextColor(TFT_CYAN, TFT_BLACK);
-    SCR.print("Loop Magnetica");
+    SCR.print(T("Loop Magnetica", "Magnetic Loop"));
 
     // Stato link ESP-NOW
     bool linked = loopIsLinked();
     SCR.setCursor(130, 4);
-    if (loopPairing) { SCR.setTextColor(TFT_YELLOW, TFT_BLACK); SCR.print("ricerca..."); }
+    if (loopPairing) { SCR.setTextColor(TFT_YELLOW, TFT_BLACK); SCR.print(T("ricerca...", "searching...")); }
     else if (linked) {
         SCR.setTextColor(TFT_GREEN, TFT_BLACK);
         SCR.printf("linked%s", loopRemoteMoving ? " MOV" : "");
     } else if (loopPaired) {
-        SCR.setTextColor(TFT_ORANGE, TFT_BLACK); SCR.print("non in linea");
+        SCR.setTextColor(TFT_ORANGE, TFT_BLACK); SCR.print(T("non in linea", "offline"));
     } else {
         SCR.setTextColor(TFT_DARKGREY, TFT_BLACK); SCR.print("standalone");
     }
@@ -11782,11 +11784,11 @@ void drawLoopMenu() {
 
     SCR.setTextSize(1);
     const char* options[] = {
-        "1. Sintonia fine   (passo 5)",
-        "2. Sintonia coarse (passo 50)",
-        "3. Gestione 8 memorie",
-        "4. Calibrazione (0 e max)",
-        loopPaired ? "5. Scollega ricevitore" : "5. Cerca ricevitore"
+        T("1. Sintonia fine   (passo 5)", "1. Fine tuning    (step 5)"),
+        T("2. Sintonia coarse (passo 50)", "2. Coarse tuning  (step 50)"),
+        T("3. Gestione 8 memorie", "3. Manage 8 memories"),
+        T("4. Calibrazione (0 e max)", "4. Calibration (0 and max)"),
+        loopPaired ? T("5. Scollega ricevitore", "5. Unlink receiver") : T("5. Cerca ricevitore", "5. Find receiver")
     };
     for (int i = 0; i < 5; i++) {
         SCR.setCursor(10, 55 + (i * 11));
@@ -11794,7 +11796,7 @@ void drawLoopMenu() {
         else SCR.setTextColor(TFT_WHITE, TFT_BLACK);
         SCR.print(options[i]);
     }
-    drawHint(K_UP K_DN " voce | " K_LF K_RT " (tieni) | INVIO | ESC");
+    drawHint(T(K_UP K_DN " voce | " K_LF K_RT " (tieni) | INVIO | ESC", K_UP K_DN " item | " K_LF K_RT " (hold) | ENTER | ESC"));
 }
 
 void handleLoopInput() {
@@ -11839,7 +11841,7 @@ void drawLoopMemoriesMenu() {
     SCR.setTextSize(1);
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
     int shownPos = loopIsLinked() ? (int)loopRemotePos : motorPosition;
-    SCR.printf("Memorie loop   Pos attuale: %d", shownPos);
+    SCR.printf(T("Memorie loop   Pos attuale: %d", "Loop memories  Current pos: %d"), shownPos);
 
     for (int i = 0; i < 8; i++) {
         int x = (i < 4) ? 10 : 125;
@@ -11851,8 +11853,8 @@ void drawLoopMemoriesMenu() {
     }
     SCR.setCursor(10, 108);
     SCR.setTextColor(TFT_CYAN, TFT_BLACK);
-    SCR.print("INVIO=vai  SPAZIO=salva qui");
-    drawHint(K_LF K_RT " sposta | " K_UP K_DN " memoria | ESC");
+    SCR.print(T("INVIO=vai  SPAZIO=salva qui", "ENTER=go  SPACE=save here"));
+    drawHint(T(K_LF K_RT " sposta | " K_UP K_DN " memoria | ESC", K_LF K_RT " move | " K_UP K_DN " memory | ESC"));
 }
 
 void handleLoopMemoriesInput() {
@@ -11910,11 +11912,11 @@ void drawLoopLimitsMenu() {
     SCR.setCursor(5, 4);
     SCR.setTextSize(1);
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-    SCR.print("Finecorsa loop");
+    SCR.print(T("Finecorsa loop", "Loop limits"));
     // Indicatore passo in alto a destra
     SCR.setTextColor(TFT_CYAN, TFT_BLACK);
     SCR.setCursor(140, 4);
-    SCR.printf("passo %d", step);
+    SCR.printf(T("passo %d", "step %d"), step);
 
     SCR.setTextSize(2);
     SCR.setCursor(15, 35);
@@ -11927,8 +11929,8 @@ void drawLoopLimitsMenu() {
     SCR.setTextSize(1);
     SCR.setCursor(15, 100);
     SCR.setTextColor(TFT_CYAN, TFT_BLACK);
-    SCR.print("INVIO salva  TAB+<,/> cambia passo");
-    drawHint(K_UP K_DN " campo | " K_LF K_RT " valore | INVIO");
+    SCR.print(T("INVIO salva  TAB+<,/> cambia passo", "ENTER save  TAB+<,/> change step"));
+    drawHint(T(K_UP K_DN " campo | " K_LF K_RT " valore | INVIO", K_UP K_DN " field | " K_LF K_RT " value | ENTER"));
 }
 
 void handleLoopLimitsInput() {
@@ -12075,10 +12077,10 @@ void drawPotaExt() {
     char hd[16]; snprintf(hd, sizeof(hd), "%d/%d", n, pspotCount);
     extLcd.setTextColor(TFT_WHITE, 0x0841);
     extLcd.setCursor(192, 4); extLcd.print(hd);
-    static const char* const srcNames[3] = {"TUTTE","POTA","SOTA"};
+    static const char* const srcNames[3] = {T("TUTTE", "ALL"),"POTA","SOTA"};
     extLcd.setTextSize(1);
     extLcd.setTextColor(TFT_CYAN, TFT_BLACK);
-    extLcd.setCursor(4, 26); extLcd.printf("Fonte:%s  Banda:%s  Modo:%s", srcNames[pSrc], clBandNames[pBand], clModeNames[pMode]);
+    extLcd.setCursor(4, 26); extLcd.printf(T("Fonte:%s  Banda:%s  Modo:%s", "Src:%s  Band:%s  Mode:%s"), srcNames[pSrc], clBandNames[pBand], clModeNames[pMode]);
 
     const int ROWS = 10, ROWH = 17;   // 10 righe (non 11): con 11 l'ultima riga arrivava a y=229 e si
                                        // sovrapponeva al dettaglio sotto (che parte da y=226)
@@ -12109,7 +12111,7 @@ void drawPotaExt() {
     if (n == 0) {
         extLcd.setTextSize(2);
         extLcd.setTextColor(TFT_DARKGREY, TFT_BLACK);
-        extLcd.drawCentreString(pspotCount > 0 ? "Nessuno spot con questi filtri" : "R per scaricare", 160, 120);
+        extLcd.drawCentreString(pspotCount > 0 ? T("Nessuno spot con questi filtri", "No spots with these filters") : T("R per scaricare", "R to download"), 160, 120);
     }
     // Dettaglio in basso
     // y=220-230: sopra la riga di hint mirrorata da drawHint() (231-240) - prima
@@ -12138,7 +12140,7 @@ void drawCwSelExt() {
     extLcd.setTextSize(3);
     extLcd.setTextColor(TFT_CYAN, 0x0841);
     extLcd.drawCentreString("CW Trainer", 160, 4);
-    const char* names[3] = {"RX  Ricezione", "TX  Trasmissione", "Setting CW"};
+    const char* names[3] = {T("RX  Ricezione", "RX  Receive"), T("TX  Trasmissione", "TX  Transmit"), T("Setting CW", "CW settings")};
     for (int i = 0; i < 3; i++) {
         int y = 55 + i * 48;
         if (i == cwSelIndex) {
@@ -12196,15 +12198,15 @@ void drawCwMenuExt() {
         char b[48];
         if (i == 0) {
             const char* modeStr = "Standard";
-            if (currentTrainingMode == MODE_GROUPS_5) modeStr = "Gruppi da 5";
+            if (currentTrainingMode == MODE_GROUPS_5) modeStr = T("Gruppi da 5", "Groups of 5");
             else if (currentTrainingMode == MODE_CALLSIGNS) modeStr = "Callsign";
             else if (currentTrainingMode == MODE_KOCH) modeStr = "Koch";
-            snprintf(b, sizeof(b), "Modo: < %s >", modeStr);
+            snprintf(b, sizeof(b), T("Modo: < %s >", "Mode: < %s >"), modeStr);
         } else if (i == 1) {
-            if (currentTrainingMode == MODE_KOCH) snprintf(b, sizeof(b), "Livello Koch: < %d >", kochLevel);
-            else snprintf(b, sizeof(b), "Simboli / QSO");
+            if (currentTrainingMode == MODE_KOCH) snprintf(b, sizeof(b), T("Livello Koch: < %d >", "Koch level: < %d >"), kochLevel);
+            else snprintf(b, sizeof(b), T("Simboli / QSO", "Symbols / QSO"));
         } else {
-            snprintf(b, sizeof(b), ">> AVVIA ALLENAMENTO <<");
+            snprintf(b, sizeof(b), T(">> AVVIA ALLENAMENTO <<", ">> START TRAINING <<"));
         }
         extLcd.drawCentreString(b, 160, y);
     }
@@ -12219,7 +12221,7 @@ void drawCwMenuExt() {
         extLcd.setTextColor(TFT_GREEN, TFT_BLACK);
         extLcd.drawCentreString(kc, 160, 208);
     } else if (useCustomChars) {
-        snprintf(b, sizeof(b), "Custom attivo: %s", customCharsString.c_str());
+        snprintf(b, sizeof(b), T("Custom attivo: %s", "Custom active: %s"), customCharsString.c_str());
         extLcd.setTextColor(TFT_GREEN, TFT_BLACK);
         extFitSize(2, b, 300);
         extLcd.drawCentreString(b, 160, 208, 1);
@@ -12232,7 +12234,7 @@ void drawCwSettingsExt() {
     extLcd.fillRect(0, 0, 320, 32, 0x0841);
     extLcd.setTextSize(3);
     extLcd.setTextColor(TFT_YELLOW, 0x0841);
-    extLcd.drawCentreString("Setting CW", 160, 4);
+    extLcd.drawCentreString(T("Setting CW", "CW settings"), 160, 4);
     extLcd.setTextSize(2);
     for (int r = 0; r < 8; r++) {
         int i = cwSetTop + r;
@@ -12247,24 +12249,24 @@ void drawCwSettingsExt() {
         extLcd.setCursor(10, y);
         char b[64];
         switch (i) {
-        case 0: snprintf(b, sizeof(b), "Vel. carattere: %d WPM", charWpm); break;
-        case 1: snprintf(b, sizeof(b), "Vel. effettiva: %d WPM", effWpm); break;
-        case 2: snprintf(b, sizeof(b), "Tono: %d Hz", toneHz); break;
+        case 0: snprintf(b, sizeof(b), T("Vel. carattere: %d WPM", "Char speed: %d WPM"), charWpm); break;
+        case 1: snprintf(b, sizeof(b), T("Vel. effettiva: %d WPM", "Eff. speed: %d WPM"), effWpm); break;
+        case 2: snprintf(b, sizeof(b), T("Tono: %d Hz", "Tone: %d Hz"), toneHz); break;
         case 3: snprintf(b, sizeof(b), "Volume: %d", volumeLevel); break;
-        case 4: snprintf(b, sizeof(b), "Attesa iniziale: %d s", startDelaySec); break;
-        case 5: snprintf(b, sizeof(b), "Durata sessione: %d s", durationSec); break;
-        case 6: snprintf(b, sizeof(b), "Auto-velocita': %s", autoSpeed ? "SI" : "NO"); break;
-        case 7: snprintf(b, sizeof(b), "VVV=AR: %s", vvvPrefixEnabled ? "SI" : "NO"); break;
-        case 8: snprintf(b, sizeof(b), "Invio automatico: %s", autoEnter ? "SI" : "NO"); break;
-        case 9: snprintf(b, sizeof(b), "TX Keyer: %s", keyMode == 0 ? "Iambic B" : (keyMode == 1 ? "Iambic A" : "Tasto vert.")); break;
-        case 10: snprintf(b, sizeof(b), "TX Inverti paddle: %s", keySwap ? "SI" : "NO"); break;
-        case 11: snprintf(b, sizeof(b), "TX Pin punto: G%d", keyDitPin); break;
-        case 12: snprintf(b, sizeof(b), "TX Pin linea: G%d", keyDahPin); break;
-        case 13: snprintf(b, sizeof(b), "TX Velocita': %d WPM", txWpm); break;
-        case 14: snprintf(b, sizeof(b), "TX Tono: %d Hz", txToneHz); break;
+        case 4: snprintf(b, sizeof(b), T("Attesa iniziale: %d s", "Start delay: %d s"), startDelaySec); break;
+        case 5: snprintf(b, sizeof(b), T("Durata sessione: %d s", "Session length: %d s"), durationSec); break;
+        case 6: snprintf(b, sizeof(b), T("Auto-velocita': %s", "Auto speed: %s"), autoSpeed ? T("SI", "YES") : "NO"); break;
+        case 7: snprintf(b, sizeof(b), "VVV=AR: %s", vvvPrefixEnabled ? T("SI", "YES") : "NO"); break;
+        case 8: snprintf(b, sizeof(b), T("Invio automatico: %s", "Auto enter: %s"), autoEnter ? T("SI", "YES") : "NO"); break;
+        case 9: snprintf(b, sizeof(b), "TX Keyer: %s", keyMode == 0 ? "Iambic B" : (keyMode == 1 ? "Iambic A" : T("Tasto vert.", "Straight key"))); break;
+        case 10: snprintf(b, sizeof(b), T("TX Inverti paddle: %s", "TX Swap paddle: %s"), keySwap ? T("SI", "YES") : "NO"); break;
+        case 11: snprintf(b, sizeof(b), T("TX Pin punto: G%d", "TX Dit pin: G%d"), keyDitPin); break;
+        case 12: snprintf(b, sizeof(b), T("TX Pin linea: G%d", "TX Dah pin: G%d"), keyDahPin); break;
+        case 13: snprintf(b, sizeof(b), T("TX Velocita': %d WPM", "TX Speed: %d WPM"), txWpm); break;
+        case 14: snprintf(b, sizeof(b), T("TX Tono: %d Hz", "TX Tone: %d Hz"), txToneHz); break;
         case 15: snprintf(b, sizeof(b), "TX Volume: %d", txVolume); break;
-        case 16: snprintf(b, sizeof(b), "TX Durata: %d s", txDurSec); break;
-        case 17: snprintf(b, sizeof(b), "TX Auto-velocita': %s", txAutoSpeed ? "SI" : "NO"); break;
+        case 16: snprintf(b, sizeof(b), T("TX Durata: %d s", "TX Length: %d s"), txDurSec); break;
+        case 17: snprintf(b, sizeof(b), T("TX Auto-velocita': %s", "TX Auto speed: %s"), txAutoSpeed ? T("SI", "YES") : "NO"); break;
         default: b[0]=0;
         }
         extLcd.print(b);
@@ -12281,9 +12283,9 @@ void drawCharSelectExt() {
     extLcd.fillRect(0, 0, 320, 32, 0x0841);
     extLcd.setTextSize(3);
     extLcd.setTextColor(TFT_YELLOW, 0x0841);
-    extLcd.drawCentreString("Simboli", 160, 4);
+    extLcd.drawCentreString(T("Simboli", "Symbols"), 160, 4);
     const char* catNames[] = {
-        "Lettere (A-Z)", "Numeri (0-9)", "Punteggiatura", "Abbreviazioni CW", "Lettere custom"
+        T("Lettere (A-Z)", "Letters (A-Z)"), T("Numeri (0-9)", "Numbers (0-9)"), T("Punteggiatura", "Punctuation"), T("Abbreviazioni CW", "CW abbreviations"), T("Lettere custom", "Custom letters")
     };
     bool catStatus[4] = {false, false, false, false};
     for (int i = 0; i < totalItemsCount; i++)
@@ -12314,10 +12316,10 @@ void drawCustomInputExt() {
     extLcd.fillRect(0, 0, 320, 32, 0x0841);
     extLcd.setTextSize(3);
     extLcd.setTextColor(TFT_YELLOW, 0x0841);
-    extLcd.drawCentreString("Caratteri custom", 160, 4);
+    extLcd.drawCentreString(T("Caratteri custom", "Custom characters"), 160, 4);
     extLcd.setTextSize(2);
     extLcd.setTextColor(TFT_WHITE, TFT_BLACK);
-    extLcd.drawCentreString("Digita i caratteri da allenare:", 160, 50);
+    extLcd.drawCentreString(T("Digita i caratteri da allenare:", "Type the characters to train:"), 160, 50);
     String t = customCharsString + "_";
     extLcd.fillRect(10, 85, 300, 70, 0x1082);
     extLcd.drawRect(10, 85, 300, 70, TFT_GREEN);
@@ -12326,10 +12328,10 @@ void drawCustomInputExt() {
     extLcd.drawCentreString(t.c_str(), 160, 100);
     extLcd.setTextSize(2);
     extLcd.setTextColor(TFT_CYAN, TFT_BLACK);
-    extLcd.drawCentreString("INVIO salva e attiva", 160, 175);
+    extLcd.drawCentreString(T("INVIO salva e attiva", "ENTER saves and enables"), 160, 175);
     extLcd.setTextSize(1);
     extLcd.setTextColor(TFT_DARKGREY, TFT_BLACK);
-    extLcd.drawCentreString("CANC=cancella  INVIO=salva  ESC=annulla", 160, 215);
+    extLcd.drawCentreString(T("CANC=cancella  INVIO=salva  ESC=annulla", "DEL=delete  ENTER=save  ESC=cancel"), 160, 215);
 }
 
 void drawSplashScreenExt() {
@@ -12370,18 +12372,18 @@ void drawLoopMenuExt() {
     extLcd.fillRect(0, 0, 320, 32, 0x0841);
     extLcd.setTextSize(3);
     extLcd.setTextColor(TFT_CYAN, 0x0841);
-    extLcd.setCursor(6, 4); extLcd.print("Loop Magnetica");
+    extLcd.setCursor(6, 4); extLcd.print(T("Loop Magnetica", "Magnetic Loop"));
 
     // Stato link in alto a destra
     bool linked = loopIsLinked();
     extLcd.setTextSize(2);
     extLcd.setCursor(190, 10);
-    if (loopPairing) { extLcd.setTextColor(TFT_YELLOW, 0x0841); extLcd.print("ricerca..."); }
+    if (loopPairing) { extLcd.setTextColor(TFT_YELLOW, 0x0841); extLcd.print(T("ricerca...", "searching...")); }
     else if (linked) {
         extLcd.setTextColor(TFT_GREEN, 0x0841);
         extLcd.printf("linked%s", loopRemoteMoving ? " MOV" : "");
     } else if (loopPaired) {
-        extLcd.setTextColor(TFT_ORANGE, 0x0841); extLcd.print("non in linea");
+        extLcd.setTextColor(TFT_ORANGE, 0x0841); extLcd.print(T("non in linea", "offline"));
     } else {
         extLcd.setTextColor(TFT_DARKGREY, 0x0841); extLcd.print("standalone");
     }
@@ -12393,7 +12395,7 @@ void drawLoopMenuExt() {
 
     extLcd.setTextSize(2);
     extLcd.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
-    extLcd.setCursor(10, 42); extLcd.print("Posizione");
+    extLcd.setCursor(10, 42); extLcd.print(T("Posizione", "Position"));
 
     char pb[16]; snprintf(pb, sizeof(pb), "%d", pos);
     extLcd.setTextSize(6);
@@ -12417,11 +12419,11 @@ void drawLoopMenuExt() {
 
     // Opzioni menu
     const char* options[] = {
-        "1. Sintonia fine (5)",
-        "2. Sintonia coarse (50)",
-        "3. Memorie",
-        "4. Calibrazione",
-        loopPaired ? "5. Scollega ricevitore" : "5. Cerca ricevitore"
+        T("1. Sintonia fine (5)", "1. Fine tuning (5)"),
+        T("2. Sintonia coarse (50)", "2. Coarse tuning (50)"),
+        T("3. Memorie", "3. Memories"),
+        T("4. Calibrazione", "4. Calibration"),
+        loopPaired ? T("5. Scollega ricevitore", "5. Unlink receiver") : T("5. Cerca ricevitore", "5. Find receiver")
     };
     extLcd.setTextSize(2);
     for (int i = 0; i < 5; i++) {
@@ -12444,7 +12446,7 @@ void drawLoopMemoriesExt() {
     extLcd.fillRect(0, 0, 320, 32, 0x0841);
     extLcd.setTextSize(3);
     extLcd.setTextColor(TFT_YELLOW, 0x0841);
-    extLcd.setCursor(6, 4); extLcd.print("Memorie Loop");
+    extLcd.setCursor(6, 4); extLcd.print(T("Memorie Loop", "Loop memories"));
     // Pos attuale a destra
     extLcd.setTextSize(2);
     extLcd.setTextColor(TFT_WHITE, 0x0841);
@@ -12475,14 +12477,14 @@ void drawLoopMemoriesExt() {
         if (sel) extLcd.setTextColor(0x0400, TFT_GREEN);
         else extLcd.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
         extLcd.setCursor(x + 6, y + 22);
-        extLcd.printf("%d passi", loopMemories[i].steps);
+        extLcd.printf(T("%d passi", "%d steps"), loopMemories[i].steps);
     }
 
     // Suggerimento in basso
     extLcd.fillRect(0, 212, 320, 28, 0x0841);
     extLcd.setTextSize(2);
     extLcd.setTextColor(TFT_CYAN, 0x0841);
-    extLcd.drawCentreString("INVIO = vai   SPAZIO = salva qui", 160, 217);
+    extLcd.drawCentreString(T("INVIO = vai   SPAZIO = salva qui", "ENTER = go   SPACE = save here"), 160, 217);
 }
 
 void drawLoopLimitsExt() {
@@ -12494,17 +12496,17 @@ void drawLoopLimitsExt() {
     extLcd.fillRect(0, 0, 320, 32, 0x0841);
     extLcd.setTextSize(3);
     extLcd.setTextColor(TFT_YELLOW, 0x0841);
-    extLcd.setCursor(6, 4); extLcd.print("Finecorsa Loop");
+    extLcd.setCursor(6, 4); extLcd.print(T("Finecorsa Loop", "Loop limits"));
     // Indicatore passo
     extLcd.setTextSize(2);
     extLcd.setTextColor(TFT_CYAN, 0x0841);
-    char sb[16]; snprintf(sb, sizeof(sb), "passo %d", step);
+    char sb[16]; snprintf(sb, sizeof(sb), T("passo %d", "step %d"), step);
     extLcd.setCursor(200, 10); extLcd.print(sb);
 
     // Posizione attuale al centro, grande
     extLcd.setTextSize(2);
     extLcd.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
-    extLcd.drawCentreString("Posizione attuale", 160, 42);
+    extLcd.drawCentreString(T("Posizione attuale", "Current position"), 160, 42);
     int limPos = loopIsLinked() ? (int)loopRemotePos : motorPosition;
     char pb[16]; snprintf(pb, sizeof(pb), "%d", limPos);
     extLcd.setTextSize(5);
@@ -12534,7 +12536,7 @@ void drawLoopLimitsExt() {
     extLcd.fillRect(0, 218, 320, 22, 0x0841);
     extLcd.setTextSize(1);
     extLcd.setTextColor(TFT_CYAN, 0x0841);
-    extLcd.drawCentreString("UP/DN campo   LF/RT valore   TAB+LF/RT passo   INVIO salva", 160, 224);
+    extLcd.drawCentreString(T("UP/DN campo   LF/RT valore   TAB+LF/RT passo   INVIO salva", "UP/DN field   LF/RT value   TAB+LF/RT step   ENTER save"), 160, 224);
 }
 
 
@@ -12549,13 +12551,13 @@ void drawSatMenu() {
     SCR.setTextSize(1);
     SCR.setCursor(5, 3);
     SCR.setTextColor(TFT_CYAN, TFT_BLACK);
-    SCR.print("SATELLITI");
+    SCR.print(T("SATELLITI", "SATELLITES"));
 
     const char* label = ""; const char* tagline = "";
     uint16_t col = TFT_WHITE;
-    if (satMenuIndex == 0) { label = "ELENCO"; tagline = "Scegli i preferiti"; col = 0xFDE4; }
-    else if (satMenuIndex == 1) { label = "PASSAGGI"; tagline = "Prossimi passaggi preferiti"; col = 0xFC40; }
-    else { label = "ROTORE"; tagline = "Tracking az/el automatico"; col = 0xA728; }
+    if (satMenuIndex == 0) { label = T("ELENCO", "LIST"); tagline = T("Scegli i preferiti", "Choose favourites"); col = 0xFDE4; }
+    else if (satMenuIndex == 1) { label = T("PASSAGGI", "PASSES"); tagline = T("Prossimi passaggi preferiti", "Next favourite passes"); col = 0xFC40; }
+    else { label = T("ROTORE", "ROTOR"); tagline = T("Tracking az/el automatico", "Automatic az/el tracking"); col = 0xA728; }
 
     SCR.fillTriangle(14, 60, 4, 68, 14, 76, TFT_DARKGREY);
     SCR.fillTriangle(226, 60, 236, 68, 226, 76, TFT_DARKGREY);
@@ -12573,12 +12575,12 @@ void drawSatMenuExt() {
     extLcd.fillRect(0, 0, 320, 32, 0x0841);
     extLcd.setTextSize(3);
     extLcd.setTextColor(TFT_CYAN, 0x0841);
-    extLcd.drawCentreString("SATELLITI", 160, 4);
+    extLcd.drawCentreString(T("SATELLITI", "SATELLITES"), 160, 4);
     const char* label = ""; const char* desc = "";
     uint16_t col = TFT_GREEN;
-    if (satMenuIndex == 0) { label = "ELENCO"; desc = "Scegli i satelliti preferiti"; col = 0xFDE4; }
-    else if (satMenuIndex == 1) { label = "PASSAGGI"; desc = "Prossimi passaggi dei preferiti"; col = 0xFC40; }
-    else { label = "ROTORE"; desc = "Tracking az/el automatico"; col = 0xA728; }
+    if (satMenuIndex == 0) { label = T("ELENCO", "LIST"); desc = T("Scegli i satelliti preferiti", "Choose favourite satellites"); col = 0xFDE4; }
+    else if (satMenuIndex == 1) { label = T("PASSAGGI", "PASSES"); desc = T("Prossimi passaggi dei preferiti", "Next passes of favourites"); col = 0xFC40; }
+    else { label = T("ROTORE", "ROTOR"); desc = T("Tracking az/el automatico", "Automatic az/el tracking"); col = 0xA728; }
 
     extLcd.setTextSize(4);
     extLcd.setTextColor(TFT_YELLOW, TFT_BLACK);
@@ -12677,27 +12679,27 @@ void drawLoopCalib() {
     SCR.setTextSize(1);
     SCR.setCursor(5, 3);
     SCR.setTextColor(TFT_CYAN, TFT_BLACK);
-    SCR.print("CALIBRAZIONE LOOP");
+    SCR.print(T("CALIBRAZIONE LOOP", "LOOP CALIBRATION"));
     SCR.setTextSize(1.25f);
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
     SCR.setCursor(5, 18);
-    SCR.printf("Passo %d/2:", loopCalibStep + 1);
+    SCR.printf(T("Passo %d/2:", "Step %d/2:"), loopCalibStep + 1);
     SCR.setCursor(5, 32);
     SCR.setTextColor(TFT_WHITE, TFT_BLACK);
-    if (loopCalibStep == 0) SCR.print("Porta a punto 0 (chiuso)");
-    else                     SCR.print("Porta al massimo (aperto)");
+    if (loopCalibStep == 0) SCR.print(T("Porta a punto 0 (chiuso)", "Move to point 0 (closed)"));
+    else                     SCR.print(T("Porta al massimo (aperto)", "Move to maximum (open)"));
     SCR.setTextSize(1);
     SCR.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
     SCR.setCursor(5, 46);
-    SCR.print(loopCalibStep == 0 ? "Muovi finche' e' tutto chiuso." : "Muovi finche' e' tutto aperto.");
+    SCR.print(loopCalibStep == 0 ? T("Muovi finche' e' tutto chiuso.", "Move until fully closed.") : T("Muovi finche' e' tutto aperto.", "Move until fully open."));
     SCR.setCursor(5, 56);
-    SCR.print("Poi INVIO conferma, ESC annulla.");
+    SCR.print(T("Poi INVIO conferma, ESC annulla.", "Then ENTER confirms, ESC cancels."));
     int32_t pos = loopIsLinked() ? loopRemotePos : (int32_t)motorPosition;
     SCR.setTextSize(3);
     SCR.setTextColor(TFT_GREEN, TFT_BLACK);
     char b[16]; snprintf(b, sizeof(b), "%ld", (long)pos);
     SCR.drawCentreString(b, 120, 74, 1);
-    drawHint(K_LF K_RT " muovi  Fn+" K_LF K_RT " veloce  INVIO conferma  ESC");
+    drawHint(T(K_LF K_RT " muovi  Fn+" K_LF K_RT " veloce  INVIO conferma  ESC", K_LF K_RT " move  Fn+" K_LF K_RT " fast  ENTER confirm  ESC"));
 }
 
 void drawLoopCalibExt() {
@@ -12706,17 +12708,17 @@ void drawLoopCalibExt() {
     extLcd.fillRect(0, 0, 320, 32, 0x0841);
     extLcd.setTextSize(3);
     extLcd.setTextColor(TFT_CYAN, 0x0841);
-    extLcd.drawCentreString("CALIBRAZIONE LOOP", 160, 4);
+    extLcd.drawCentreString(T("CALIBRAZIONE LOOP", "LOOP CALIBRATION"), 160, 4);
     extLcd.setTextSize(2);
     extLcd.setTextColor(TFT_YELLOW, TFT_BLACK);
-    char step[32]; snprintf(step, sizeof(step), "Passo %d di 2", loopCalibStep + 1);
+    char step[32]; snprintf(step, sizeof(step), T("Passo %d di 2", "Step %d of 2"), loopCalibStep + 1);
     extLcd.drawCentreString(step, 160, 44);
     extLcd.setTextColor(TFT_WHITE, TFT_BLACK);
     extLcd.setTextSize(3);
-    extLcd.drawCentreString(loopCalibStep == 0 ? "Punto 0 (chiuso)" : "Punto MAX (aperto)", 160, 72);
+    extLcd.drawCentreString(loopCalibStep == 0 ? T("Punto 0 (chiuso)", "Point 0 (closed)") : T("Punto MAX (aperto)", "Point MAX (open)"), 160, 72);
     extLcd.setTextSize(2);
     extLcd.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
-    extLcd.drawCentreString(loopCalibStep == 0 ? "Muovi finche' e' tutto chiuso" : "Muovi finche' e' tutto aperto", 160, 108);
+    extLcd.drawCentreString(loopCalibStep == 0 ? T("Muovi finche' e' tutto chiuso", "Move until fully closed") : T("Muovi finche' e' tutto aperto", "Move until fully open"), 160, 108);
     int32_t pos = loopIsLinked() ? loopRemotePos : (int32_t)motorPosition;
     char b[16]; snprintf(b, sizeof(b), "%ld", (long)pos);
     extLcd.setTextSize(5);
@@ -12725,7 +12727,7 @@ void drawLoopCalibExt() {
     extLcd.fillRect(0, 212, 320, 28, 0x0841);
     extLcd.setTextSize(2);
     extLcd.setTextColor(TFT_CYAN, 0x0841);
-    extLcd.drawCentreString("LF/RT muovi (+Fn veloce)   INVIO conferma", 160, 217);
+    extLcd.drawCentreString(T("LF/RT muovi (+Fn veloce)   INVIO conferma", "LF/RT move (+Fn fast)   ENTER confirm"), 160, 217);
 }
 
 void handleLoopCalibInput() {
@@ -12791,9 +12793,9 @@ void drawClusterMenu() {
 
     const char* label = ""; const char* tagline = "";
     uint16_t col = TFT_WHITE;
-    if (clusterMenuIndex == 0) { label = "DX CLUSTER"; tagline = "Spot via telnet"; col = 0xFC68; }
-    else if (clusterMenuIndex == 1) { label = "POTA/SOTA"; tagline = "Attivazioni natura e parchi"; col = 0x4F8E; }
-    else { label = "PROPAGAZIONE"; tagline = "Condizioni bande real-time"; col = 0x4E7F; }
+    if (clusterMenuIndex == 0) { label = "DX CLUSTER"; tagline = T("Spot via telnet", "Spots via telnet"); col = 0xFC68; }
+    else if (clusterMenuIndex == 1) { label = "POTA/SOTA"; tagline = T("Attivazioni natura e parchi", "Parks and summits activations"); col = 0x4F8E; }
+    else { label = T("PROPAGAZIONE", "PROPAGATION"); tagline = T("Condizioni bande real-time", "Real-time band conditions"); col = 0x4E7F; }
 
     SCR.fillTriangle(14, 60, 4, 68, 14, 76, TFT_DARKGREY);
     SCR.fillTriangle(226, 60, 236, 68, 226, 76, TFT_DARKGREY);
@@ -12814,9 +12816,9 @@ void drawClusterMenuExt() {
     extLcd.drawCentreString("CLUSTER", 160, 4);
     const char* label = ""; const char* desc = "";
     uint16_t col = TFT_GREEN;
-    if (clusterMenuIndex == 0) { label = "DX CLUSTER"; desc = "Spot via telnet"; col = 0xFC68; }
-    else if (clusterMenuIndex == 1) { label = "POTA / SOTA"; desc = "Attivazioni natura e parchi"; col = 0x4F8E; }
-    else { label = "PROPAGAZIONE"; desc = "Condizioni bande in tempo reale"; col = 0x4E7F; }
+    if (clusterMenuIndex == 0) { label = "DX CLUSTER"; desc = T("Spot via telnet", "Spots via telnet"); col = 0xFC68; }
+    else if (clusterMenuIndex == 1) { label = "POTA / SOTA"; desc = T("Attivazioni natura e parchi", "Parks and summits activations"); col = 0x4F8E; }
+    else { label = T("PROPAGAZIONE", "PROPAGATION"); desc = T("Condizioni bande in tempo reale", "Real-time band conditions"); col = 0x4E7F; }
     extLcd.setTextSize(4);
     extLcd.setTextColor(TFT_YELLOW, TFT_BLACK);
     extLcd.setCursor(10, 100); extLcd.print("<");
@@ -12880,10 +12882,10 @@ void drawPropagation() {
     SCR.setTextSize(1);
     SCR.setCursor(5, 3);
     SCR.setTextColor(TFT_CYAN, TFT_BLACK);
-    SCR.print("ATTIVITA' BANDE");
+    SCR.print(T("ATTIVITA' BANDE", "BAND ACTIVITY"));
     SCR.setTextColor(TFT_DARKGREY, TFT_BLACK);
     SCR.setCursor(5, 13);
-    char hb[40]; snprintf(hb, sizeof(hb), "%d spot DX Cluster  (vai su Cluster per agg.)", bandActTotal);
+    char hb[40]; snprintf(hb, sizeof(hb), T("%d spot DX Cluster  (vai su Cluster per agg.)", "%d DX Cluster spots  (open Cluster to upd.)"), bandActTotal);
     SCR.print(hb);
     int maxCount = bandActCount[bandActOrder[0]];
     for (int r = 0; r < 11; r++) {
@@ -12900,7 +12902,7 @@ void drawPropagation() {
     }
     if (bandActTotal == 0) {
         SCR.setTextColor(TFT_DARKGREY, TFT_BLACK);
-        SCR.setCursor(5, 122); SCR.print("Nessuno spot: apri Cluster e aggiorna (R)");
+        SCR.setCursor(5, 122); SCR.print(T("Nessuno spot: apri Cluster e aggiorna (R)", "No spots: open Cluster and refresh (R)"));
     }
 }
 
@@ -12910,10 +12912,10 @@ void drawPropagationExt() {
     extLcd.fillRect(0, 0, 320, 32, 0x0841);
     extLcd.setTextSize(3);
     extLcd.setTextColor(TFT_CYAN, 0x0841);
-    extLcd.drawCentreString("ATTIVITA' BANDE", 160, 4);
+    extLcd.drawCentreString(T("ATTIVITA' BANDE", "BAND ACTIVITY"), 160, 4);
     extLcd.setTextSize(1.5f);
     extLcd.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
-    char hb[48]; snprintf(hb, sizeof(hb), "%d spot DX Cluster in memoria (vai su Cluster per aggiornare)", bandActTotal);
+    char hb[48]; snprintf(hb, sizeof(hb), T("%d spot DX Cluster in memoria (vai su Cluster per aggiornare)", "%d DX Cluster spots in memory (open Cluster to refresh)"), bandActTotal);
     extLcd.setCursor(10, 40); extLcd.print(hb);
     int maxCount = bandActCount[bandActOrder[0]];
     for (int r = 0; r < 11; r++) {
@@ -12932,7 +12934,7 @@ void drawPropagationExt() {
     if (bandActTotal == 0) {
         extLcd.setTextSize(2);
         extLcd.setTextColor(TFT_DARKGREY, TFT_BLACK);
-        extLcd.drawCentreString("Nessuno spot: apri Cluster e aggiorna (R)", 160, 220);
+        extLcd.drawCentreString(T("Nessuno spot: apri Cluster e aggiorna (R)", "No spots: open Cluster and refresh (R)"), 160, 220);
     }
 }
 
@@ -12953,16 +12955,16 @@ void drawTrackRot() {
     SCR.setTextSize(1);
     SCR.setCursor(5, 3);
     SCR.setTextColor(TFT_CYAN, TFT_BLACK);
-    SCR.print("TRACKING ROTORE");
+    SCR.print(T("TRACKING ROTORE", "ROTOR TRACKING"));
 #if FEAT_SAT
     if (!rotorPaired) {
         SCR.setTextSize(2);
         SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-        SCR.drawCentreString(rotorPairing ? "RICERCA ROTORE..." : "ROTORE NON AGGANCIATO", 120, 50, 1);
+        SCR.drawCentreString(rotorPairing ? T("RICERCA ROTORE...", "SEARCHING ROTOR...") : T("ROTORE NON AGGANCIATO", "ROTOR NOT LINKED"), 120, 50, 1);
         SCR.setTextSize(1);
         SCR.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
-        if (!rotorPairing) SCR.drawCentreString("ENTER per agganciare", 120, 90, 1);
-        drawHint("ESC indietro");
+        if (!rotorPairing) SCR.drawCentreString(T("ENTER per agganciare", "ENTER to link"), 120, 90, 1);
+        drawHint(T("ESC indietro", "ESC back"));
         return;
     }
     if (rotorUiState == ROTOR_UI_CALIB) {
@@ -12971,53 +12973,53 @@ void drawTrackRot() {
         while (target < 0.0f) target += 360.0f;
         SCR.setTextSize(2);
         SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-        SCR.drawCentreString("ORIENTA LA BASE", 120, 25, 1);
+        SCR.drawCentreString(T("ORIENTA LA BASE", "ORIENT THE BASE"), 120, 25, 1);
         SCR.setTextSize(3);
         SCR.setTextColor(TFT_GREEN, TFT_BLACK);
-        SCR.drawCentreString(String((int)roundf(target)) + " GRADI", 120, 52, 1);
+        SCR.drawCentreString(String((int)roundf(target)) + T(" GRADI", " DEG"), 120, 52, 1);
         SCR.setTextSize(1);
         SCR.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
-        SCR.drawCentreString("bussola - ruota l'intero cavalletto", 120, 86, 1);
-        SCR.drawCentreString("LEFT/RIGHT = aggiusta fine", 120, 98, 1);
-        drawHint("ENTER confermo   ESC annulla");
+        SCR.drawCentreString(T("bussola - ruota l'intero cavalletto", "compass - turn the whole tripod"), 120, 86, 1);
+        SCR.drawCentreString(T("LEFT/RIGHT = aggiusta fine", "LEFT/RIGHT = fine adjust"), 120, 98, 1);
+        drawHint(T("ENTER confermo   ESC annulla", "ENTER confirm   ESC cancel"));
         return;
     }
     {
         bool link = rotorIsLinked();
         SCR.setTextSize(2);
         SCR.setTextColor(link ? TFT_GREEN : TFT_RED, TFT_BLACK);
-        SCR.drawCentreString(link ? "AGGANCIATO" : "LINK PERSO", 120, 30, 1);
+        SCR.drawCentreString(link ? T("AGGANCIATO", "LINKED") : T("LINK PERSO", "LINK LOST"), 120, 30, 1);
         SCR.setTextSize(1);
         SCR.setTextColor(TFT_WHITE, TFT_BLACK);
-        SCR.drawCentreString("Centro base: " + String((int)roundf(rotorCalibCenterAz)) + " gradi", 120, 58, 1);
+        SCR.drawCentreString(T("Centro base: ", "Base centre: ") + String((int)roundf(rotorCalibCenterAz)) + T(" gradi", " deg"), 120, 58, 1);
         SCR.drawCentreString("Servo AZ " + String(rotorRemoteAz / 10.0f, 1) + "  EL " + String(rotorRemoteEl / 10.0f, 1), 120, 70, 1);
         bool tracking = rotorTrackedSat == trkSat && trkPassOk && nowT() >= trkPass.aos && nowT() <= trkPass.los;
         if (rotorPassSent) {
             SCR.setTextColor(TFT_GREEN, TFT_BLACK);
-            SCR.drawCentreString("Passaggio caricato sul rotore (autonomo)", 120, 85, 1);
+            SCR.drawCentreString(T("Passaggio caricato sul rotore (autonomo)", "Pass loaded on the rotor (autonomous)"), 120, 85, 1);
         } else {
             SCR.setTextColor(TFT_WHITE, TFT_BLACK);
-            SCR.drawCentreString(tracking ? "Tracking in corso" : "In attesa di un passaggio", 120, 85, 1);
+            SCR.drawCentreString(tracking ? T("Tracking in corso", "Tracking in progress") : T("In attesa di un passaggio", "Waiting for a pass"), 120, 85, 1);
         }
         SCR.setTextColor(TFT_WHITE, TFT_BLACK);
-        SCR.drawCentreString("Trim EL: " + String(rotorElTrimDeciDeg / 10.0f, 1) + " gradi  [ , / ]", 120, 97, 1);
+        SCR.drawCentreString("Trim EL: " + String(rotorElTrimDeciDeg / 10.0f, 1) + T(" gradi  [ , / ]", " deg  [ , / ]"), 120, 97, 1);
         SCR.setTextColor(rotorAzReverse ? TFT_ORANGE : TFT_WHITE, TFT_BLACK);
-        SCR.drawCentreString(String("AZ invertito: ") + (rotorAzReverse ? "SI" : "no") + "  [r]", 120, 109, 1);
+        SCR.drawCentreString(String(T("AZ invertito: ", "AZ reversed: ")) + (rotorAzReverse ? T("SI", "YES") : "no") + "  [r]", 120, 109, 1);
         SCR.fillRect(0, 119, 240, 10, TFT_BLACK);
         if (radioMsgRecent()) {
             SCR.setTextColor(radioMsgCol, TFT_BLACK);
             SCR.drawCentreString(radioMsg, 120, 119, 1);
         }
         SCR.setTextColor(TFT_WHITE, TFT_BLACK);
-        if (!rotorPassSent && trkSat >= 0 && trkPassOk) drawHint("T=invia passaggio  P=stop/park  5=sgancia");
-        else if (!rotorPassSent) drawHint("T=scegli passaggio  P=stop/park  5=sgancia");
-        else drawHint("P=stop/park  5=sgancia  ESC indietro");
+        if (!rotorPassSent && trkSat >= 0 && trkPassOk) drawHint(T("T=invia passaggio  P=stop/park  5=sgancia", "T=send pass  P=stop/park  5=unlink"));
+        else if (!rotorPassSent) drawHint(T("T=scegli passaggio  P=stop/park  5=sgancia", "T=choose pass  P=stop/park  5=unlink"));
+        else drawHint(T("P=stop/park  5=sgancia  ESC indietro", "P=stop/park  5=unlink  ESC back"));
     }
 #else
     SCR.setTextSize(2);
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-    SCR.drawCentreString("RICHIEDE I SATELLITI", 120, 50, 1);
-    drawHint("ESC indietro");
+    SCR.drawCentreString(T("RICHIEDE I SATELLITI", "REQUIRES SATELLITES"), 120, 50, 1);
+    drawHint(T("ESC indietro", "ESC back"));
 #endif
 }
 
@@ -13027,12 +13029,12 @@ void drawTrackRotExt() {
     extLcd.fillRect(0, 0, 320, 32, 0x0841);
     extLcd.setTextSize(3);
     extLcd.setTextColor(TFT_CYAN, 0x0841);
-    extLcd.drawCentreString("TRACKING ROTORE", 160, 4);
+    extLcd.drawCentreString(T("TRACKING ROTORE", "ROTOR TRACKING"), 160, 4);
 #if FEAT_SAT
     if (!rotorPaired) {
         extLcd.setTextSize(3);
         extLcd.setTextColor(TFT_YELLOW, TFT_BLACK);
-        extLcd.drawCentreString(rotorPairing ? "Ricerca rotore..." : "Non agganciato", 160, 100);
+        extLcd.drawCentreString(rotorPairing ? T("Ricerca rotore...", "Searching rotor...") : T("Non agganciato", "Not linked"), 160, 100);
         return;
     }
     if (rotorUiState == ROTOR_UI_CALIB) {
@@ -13041,32 +13043,32 @@ void drawTrackRotExt() {
         while (target < 0.0f) target += 360.0f;
         extLcd.setTextSize(3);
         extLcd.setTextColor(TFT_YELLOW, TFT_BLACK);
-        extLcd.drawCentreString("Orienta la base verso", 160, 80);
+        extLcd.drawCentreString(T("Orienta la base verso", "Orient the base towards"), 160, 80);
         extLcd.setTextSize(4);
         extLcd.setTextColor(TFT_GREEN, TFT_BLACK);
-        extLcd.drawCentreString(String((int)roundf(target)) + " gradi", 160, 130);
+        extLcd.drawCentreString(String((int)roundf(target)) + T(" gradi", " deg"), 160, 130);
         return;
     }
     {
         bool link = rotorIsLinked();
         extLcd.setTextSize(3);
         extLcd.setTextColor(link ? TFT_GREEN : TFT_RED, TFT_BLACK);
-        extLcd.drawCentreString(link ? "Agganciato" : "Link perso", 160, 90);
+        extLcd.drawCentreString(link ? T("Agganciato", "Linked") : T("Link perso", "Link lost"), 160, 90);
         extLcd.setTextSize(2);
         extLcd.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
-        extLcd.drawCentreString("Centro base: " + String((int)roundf(rotorCalibCenterAz)) + " gradi", 160, 160);
-        extLcd.drawCentreString("Trim EL: " + String(rotorElTrimDeciDeg / 10.0f, 1) + " gradi", 160, 185);
+        extLcd.drawCentreString(T("Centro base: ", "Base centre: ") + String((int)roundf(rotorCalibCenterAz)) + T(" gradi", " deg"), 160, 160);
+        extLcd.drawCentreString("Trim EL: " + String(rotorElTrimDeciDeg / 10.0f, 1) + T(" gradi", " deg"), 160, 185);
         extLcd.setTextColor(rotorAzReverse ? TFT_ORANGE : TFT_LIGHTGREY, TFT_BLACK);
-        extLcd.drawCentreString(String("AZ invertito: ") + (rotorAzReverse ? "SI" : "no"), 160, 210);
+        extLcd.drawCentreString(String(T("AZ invertito: ", "AZ reversed: ")) + (rotorAzReverse ? T("SI", "YES") : "no"), 160, 210);
         if (rotorPassSent) {
             extLcd.setTextColor(TFT_GREEN, TFT_BLACK);
-            extLcd.drawCentreString("Passaggio autonomo caricato", 160, 235);
+            extLcd.drawCentreString(T("Passaggio autonomo caricato", "Autonomous pass loaded"), 160, 235);
         }
     }
 #else
     extLcd.setTextSize(3);
     extLcd.setTextColor(TFT_YELLOW, TFT_BLACK);
-    extLcd.drawCentreString("Richiede i satelliti", 160, 100);
+    extLcd.drawCentreString(T("Richiede i satelliti", "Requires satellites"), 160, 100);
 #endif
 }
 
@@ -13096,8 +13098,8 @@ void handleTrackRotInput() {
             rotorUiState = ROTOR_UI_READY;
             // calibrazione confermata: invia subito il passaggio, senza dover premere T a mano
             if (trkPassOk) {
-                if (rotorSendPass()) radioSetMsg("Passaggio inviato al rotore (autonomo)", TFT_GREEN);
-                else radioSetMsg("Rotore: invio al passaggio non riuscito", TFT_RED);
+                if (rotorSendPass()) radioSetMsg(T("Passaggio inviato al rotore (autonomo)", "Pass sent to the rotor (autonomous)"), TFT_GREEN);
+                else radioSetMsg(T("Rotore: invio al passaggio non riuscito", "Rotor: sending the pass failed"), TFT_RED);
             }
             currentAppState = rotorPendingAfterCalib;
             needsRedraw = true;
@@ -13118,8 +13120,8 @@ void handleTrackRotInput() {
     // invece di non far nulla: li si scegli il satellite e si torna qui pronti per T.
     if (kb.isKeyPressed('t') && !rotorPassSent) {
         if (trkSat >= 0 && trkPassOk) {
-            if (rotorSendPass()) radioSetMsg("Passaggio inviato al rotore (autonomo)", TFT_GREEN);
-            else radioSetMsg(!rotorCalibrated ? "Rotore non calibrato per questo passaggio" : "Passaggio troppo breve/invalido", TFT_RED);
+            if (rotorSendPass()) radioSetMsg(T("Passaggio inviato al rotore (autonomo)", "Pass sent to the rotor (autonomous)"), TFT_GREEN);
+            else radioSetMsg(!rotorCalibrated ? T("Rotore non calibrato per questo passaggio", "Rotor not calibrated for this pass") : T("Passaggio troppo breve/invalido", "Pass too short/invalid"), TFT_RED);
             needsRedraw = true;
         } else {
             currentAppState = APP_PASSES;
@@ -13151,11 +13153,11 @@ void drawCwSplash() {
     SCR.drawCentreString(big, 120, 42, 1);
     SCR.setTextSize(2);
     SCR.setTextColor(TFT_GREEN, TFT_BLACK);
-    const char* lbl = cwSplashDest == 0 ? "Ricezione" : (cwSplashDest == 1 ? "Trasmissione" : "Impostazioni");
+    const char* lbl = cwSplashDest == 0 ? T("Ricezione", "Receive") : (cwSplashDest == 1 ? T("Trasmissione", "Transmit") : T("Impostazioni", "Settings"));
     SCR.drawCentreString(lbl, 120, 105, 1);
     SCR.setTextSize(1);
     SCR.setTextColor(TFT_DARKGREY, TFT_BLACK);
-    SCR.drawCentreString("tasto per saltare", 120, 125, 1);
+    SCR.drawCentreString(T("tasto per saltare", "key to skip"), 120, 125, 1);
 }
 
 void drawCwSplashExt() {
@@ -13170,7 +13172,7 @@ void drawCwSplashExt() {
     extLcd.drawCentreString(big, 160, 70);
     extLcd.setTextSize(3);
     extLcd.setTextColor(TFT_GREEN, TFT_BLACK);
-    const char* lbl = cwSplashDest == 0 ? "Ricezione" : (cwSplashDest == 1 ? "Trasmissione" : "Impostazioni");
+    const char* lbl = cwSplashDest == 0 ? T("Ricezione", "Receive") : (cwSplashDest == 1 ? T("Trasmissione", "Transmit") : T("Impostazioni", "Settings"));
     extLcd.drawCentreString(lbl, 160, 190);
 }
 

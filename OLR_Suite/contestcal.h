@@ -4,6 +4,7 @@
 // Fonte: WA7BNM Contest Calendar, https://www.contestcalendar.com (feed RSS). Il feed da' solo titolo, orari
 // e un link al dettaglio, per circa 8 giorni.
 #pragma once
+#include "i18n.h"   // v2.9: T("it","en")
 #include <stdint.h>
 #include <string.h>
 #include <stdlib.h>
@@ -24,7 +25,9 @@ static long cstDays(int y, int m, int d) {
 }
 
 static const char* const CST_MON[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
-static const char* const CST_WD[7] = {"Do", "Lu", "Ma", "Me", "Gi", "Ve", "Sa"};
+static const char* const CST_WDIt[7] = {"Do", "Lu", "Ma", "Me", "Gi", "Ve", "Sa"};
+static const char* const CST_WDEn[7] = {"Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"};
+#define CST_WD I18N_ARR(CST_WD)   // v2.9
 static int cstMonOf(const char* p) {
     for (int i = 0; i < 12; i++) if (strncasecmp(p, CST_MON[i], 3) == 0) return i + 1;
     return 0;

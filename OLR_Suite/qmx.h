@@ -8,6 +8,7 @@
 // pacchetti (ASCII invece che binario CI-V).
 
 #pragma once
+#include "i18n.h"   // v2.9: T("it","en")
 #include <Arduino.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
@@ -56,22 +57,22 @@ static int s_lineLen = 0;
 
 static const char* errText(int e) {
     switch (e) {
-        case E_NONE: return "Nessun errore";
-        case E_USB: return "Errore USB";
-        case E_USB_INSTALL: return "USB host non disponibile";
-        case E_USB_NODEV: return "Nessun dispositivo USB rilevato";
-        case E_USB_NOTCDC: return "Dispositivo USB non riconosciuto come QMX";
-        case E_USB_SETUP: return "Impossibile aprire la porta CAT";
-        case E_LOST: return "Collegamento USB perso";
-        default: return "Errore";
+        case E_NONE: return T("Nessun errore", "No error");
+        case E_USB: return T("Errore USB", "USB error");
+        case E_USB_INSTALL: return T("USB host non disponibile", "USB host not available");
+        case E_USB_NODEV: return T("Nessun dispositivo USB rilevato", "No USB device detected");
+        case E_USB_NOTCDC: return T("Dispositivo USB non riconosciuto come QMX", "USB device not recognized as QMX");
+        case E_USB_SETUP: return T("Impossibile aprire la porta CAT", "Cannot open the CAT port");
+        case E_LOST: return T("Collegamento USB perso", "USB connection lost");
+        default: return T("Errore", "Error");
     }
 }
 static const char* stateText(int s) {
     switch (s) {
-        case ST_IDLE: return "non collegato";
-        case ST_WIFI: return "ricerca USB";
-        case ST_READY: return "collegato";
-        case ST_ERROR: return "errore";
+        case ST_IDLE: return T("non collegato", "not connected");
+        case ST_WIFI: return T("ricerca USB", "searching USB");
+        case ST_READY: return T("collegato", "connected");
+        case ST_ERROR: return T("errore", "error");
         default: return "";
     }
 }
