@@ -62,6 +62,7 @@
 #define FEAT_RADIO FEAT_SAT                    // collegamento all'IC-705 (servizio comune: in futuro usabile anche dal Log)
 
 #include <M5Cardputer.h>
+#include "i18n.h"           // v2.9: lingua italiano/inglese, T("it","en")
 #include <SD.h>
 #include <SPI.h>
 #if FEAT_SAT
@@ -452,7 +453,7 @@ static void etDraw() {
     extLcd.setCursor(16, 40);
     extLcd.printf("invert=%s  rgb=%s", etInvert ? "ON" : "OFF", etRgb ? "RGB" : "BGR");
     extLcd.setCursor(16, 58);
-    extLcd.printf("rotazione=%d  w=%d h=%d", etRot, w, h);
+    extLcd.printf(T("rotazione=%d  w=%d h=%d", "rotation=%d  w=%d h=%d"), etRot, w, h);
     extLcd.setCursor(16, 76);
     extLcd.printf("offX=%d offY=%d nat=%s", etOffX, etOffY, etSwapWH ? "320x240" : "240x320");
     int barW = (w - 20) / 3;
@@ -461,31 +462,31 @@ static void etDraw() {
     extLcd.fillRect(10 + 2 * barW, 100, barW, 36, TFT_BLUE);
     extLcd.setTextColor(TFT_WHITE, TFT_BLACK);
     extLcd.setCursor(16, 140);
-    extLcd.print("rosso   verde   blu");
+    extLcd.print(T("rosso   verde   blu", "red     green   blue"));
     SCR.fillScreen(TFT_BLACK);
     SCR.setTextSize(1);
     SCR.setTextColor(TFT_WHITE, TFT_BLACK);
     SCR.setCursor(4, 4);
-    SCR.println("Test display esterno");
-    SCR.printf("tasti ; .  invert   (%s)\n", etInvert ? "ON" : "OFF");
-    SCR.printf("tasti , /  colore   (%s)\n", etRgb ? "RGB" : "BGR");
-    SCR.printf("tasti - =  rotazione (%d)\n", etRot);
-    SCR.printf("tasti [ ]  offsetX (%d)\n", etOffX);
-    SCR.printf("tasti n m  offsetY (%d)\n", etOffY);
-    SCR.printf("tasto  b   dim.native\n  (%s)\n", etSwapWH ? "320x240" : "240x320");
+    SCR.println(T("Test display esterno", "External display test"));
+    SCR.printf(T("tasti ; .  invert   (%s)\n", "keys ; .  invert   (%s)\n"), etInvert ? "ON" : "OFF");
+    SCR.printf(T("tasti , /  colore   (%s)\n", "keys , /  colour   (%s)\n"), etRgb ? "RGB" : "BGR");
+    SCR.printf(T("tasti - =  rotazione (%d)\n", "keys - =  rotation (%d)\n"), etRot);
+    SCR.printf(T("tasti [ ]  offsetX (%d)\n", "keys [ ]  offsetX (%d)\n"), etOffX);
+    SCR.printf(T("tasti n m  offsetY (%d)\n", "keys n m  offsetY (%d)\n"), etOffY);
+    SCR.printf(T("tasto  b   dim.native\n  (%s)\n", "key    b   native size\n  (%s)\n"), etSwapWH ? "320x240" : "240x320");
     SCR.printf("w=%d h=%d\n", w, h);
-    SCR.println("ESC = esci (non salva)");
+    SCR.println(T("ESC = esci (non salva)", "ESC = exit (not saved)"));
     SCR.println();
-    SCR.println("Guarda il display esterno:");
-    SCR.println("bordo giallo su TUTTI");
-    SCR.println("e 4 i lati, 4 quadratini");
-    SCR.println("rosso/verde/blu/arancio");
-    SCR.println("negli angoli, 3 barre");
-    SCR.println("colorate senza spazi.");
-    SCR.println("Se manca una fascia su");
-    SCR.println("un lato con TUTTE le");
-    SCR.println("rotazioni, prova [ ]");
-    SCR.println("(o n/m) per spostarla.");
+    SCR.println(T("Guarda il display esterno:", "Look at the external display:"));
+    SCR.println(T("bordo giallo su TUTTI", "yellow border on ALL"));
+    SCR.println(T("e 4 i lati, 4 quadratini", "4 sides, 4 small squares"));
+    SCR.println(T("rosso/verde/blu/arancio", "red/green/blue/orange"));
+    SCR.println(T("negli angoli, 3 barre", "in the corners, 3 colour"));
+    SCR.println(T("colorate senza spazi.", "bars without gaps."));
+    SCR.println(T("Se manca una fascia su", "If a strip is missing on"));
+    SCR.println(T("un lato con TUTTE le", "one side with ALL the"));
+    SCR.println(T("rotazioni, prova [ ]", "rotations, try [ ]"));
+    SCR.println(T("(o n/m) per spostarla.", "(or n/m) to move it."));
 }
 
 // Tasti scelti senza sovrapposizioni con navPrev/navNext/keyRepeatDir:
@@ -551,7 +552,7 @@ enum CWTrainingMode { MODE_STANDARD, MODE_GROUPS_5, MODE_CALLSIGNS, MODE_KOCH };
 static const char kochOrder[] = "KMURESNAPTLWI.JZFOYVG5Q92H38B?47C1D60X";
 #define KOCH_MAX 38
 int kochLevel = 2, kochWin = 0, kochWinOk = 0;
-#define APP_VERSION "2.8"
+#define APP_VERSION "2.9"
 CWTrainingMode currentTrainingMode = MODE_STANDARD;
 enum TrainPhase { PH_LISTEN, PH_INPUT };
 TrainPhase trainPhase = PH_LISTEN;
@@ -659,8 +660,12 @@ int charSelectIndex = 0;
 const int SETTINGS_COUNT = 18;
 int txMenuIndex = 0, txMode = 0;   // modi TX: 0 libero 1 eco lettere 2 eco gruppi 3 eco nominativi 4 testo 5 QSO
 bool reportTx = false;
-static const char* const txModeNames[6] = {"Libero (decodifica)", "Eco lettere", "Eco gruppi (4)", "Eco nominativi", "Testo da copiare", "QSO simulato"};
-static const char* const txModeShort[6] = {"libero", "lettere", "gruppi", "nominativi", "testo", "QSO"};
+static const char* const txModeNamesIt[6] = {"Libero (decodifica)", "Eco lettere", "Eco gruppi (4)", "Eco nominativi", "Testo da copiare", "QSO simulato"};
+static const char* const txModeNamesEn[6] = {"Free (decode)", "Echo letters", "Echo groups (4)", "Echo callsigns", "Text to copy", "Simulated QSO"};
+static const char* const txModeShortIt[6] = {"libero", "lettere", "gruppi", "nominativi", "testo", "QSO"};
+static const char* const txModeShortEn[6] = {"free", "letters", "groups", "callsigns", "text", "QSO"};
+#define txModeNames I18N_ARR(txModeNames)   // v2.9
+#define txModeShort I18N_ARR(txModeShort)
 float txRhythmSum = 0;
 int txRhythmN = 0;
 int cwSelIndex = 0;            // schermata di scelta: 0 RX, 1 TX, 2 Settaggi CW
@@ -1349,7 +1354,7 @@ int appList[12] = {0, 1, 2, 11, 12, 5, 7, 8, 10}; // voci del launcher (CONTEST 
 // ==================== SETTAGGI ====================
 int settingsPos = 0;           // 0 standby, 1 luminosita', 2 volume, 3 fuso, 4 WiFi1, 5 WiFi2, 6 sincronizza
 int SETTINGS_ITEMS = 11;
-int setMap[24] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17};   // voci dei Settaggi presenti in questa versione
+int setMap[26] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17};   // voci dei Settaggi presenti in questa versione
 int wifiEditSlot = 0;
 int wifiListSel = 0;
 int wifiEditField = 0;         // 0 SSID, 1 password
@@ -1416,8 +1421,12 @@ String statsMsg = "";
 uint16_t statsMsgColor = TFT_YELLOW;
 String pStatus = "";
 uint16_t pStatusColor = TFT_LIGHTGREY;
-static const char* const clBandNames[12] = {"TUTTE", "160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m", "6m"};
-static const char* const clModeNames[4] = {"TUTTI", "CW", "SSB", "DIGI"};
+static const char* const clBandNamesIt[12] = {"TUTTE", "160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m", "6m"};
+static const char* const clBandNamesEn[12] = {"ALL", "160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m", "6m"};
+static const char* const clModeNamesIt[4] = {"TUTTI", "CW", "SSB", "DIGI"};
+static const char* const clModeNamesEn[4] = {"ALL", "CW", "SSB", "DIGI"};
+#define clBandNames I18N_ARR(clBandNames)   // v2.9
+#define clModeNames I18N_ARR(clModeNames)
 
 
 // ==================== PROTOTIPI ====================
@@ -1769,6 +1778,7 @@ String setupError = "";
 #define MAX_WIFI 5
 char wifiSsid[MAX_WIFI][33] = {"", "", "", "", ""};
 char wifiPass[MAX_WIFI][64] = {"", "", "", "", ""};
+int langCfg = 0;                 // v2.9: 0 = italiano, 1 = inglese (LANG nel config; vale dal riavvio)
 bool autoSyncTime = true;        // sincronizza l'ora da sola quando si collega al WiFi (cluster)
 bool ntpPending = false;
 unsigned long ntpStartMillis = 0;
@@ -1918,7 +1928,7 @@ static void applyQth() {
 }
 
 static const char* compass(float az) {
-    static const char* const n[8] = {"N", "NE", "E", "SE", "S", "SO", "O", "NO"};
+    static const char* const n[8] = {"N", "NE", "E", "SE", "S", T("SO", "SW"), T("O", "W"), T("NO", "NW")};
     int i = (int)((az + 22.5f) / 45.0f) & 7;
     return n[i];
 }
@@ -2004,10 +2014,10 @@ static void gpsTick() {
     if (gpsCfgDirty && millis() - lastSave > 30000UL) { gpsCfgDirty = false; lastSave = millis(); saveConfigToSD(); }   // al massimo ogni 30 s
 }
 static const char* gpsStatus(uint16_t* col) {
-    if (!gpsOn) { *col = TFT_DARKGREY; return "GPS spento"; }
-    if (gpsLastByte == 0 || millis() - gpsLastByte > 3000) { *col = TFT_RED; return "Nessun dato dal GPS (pin/baud?)"; }
-    if (gpsHadFix) { *col = TFT_GREEN; return "Fix OK: ora e locatore da GPS"; }
-    *col = TFT_YELLOW; return "Dati ricevuti, attendo il fix...";
+    if (!gpsOn) { *col = TFT_DARKGREY; return T("GPS spento", "GPS off"); }
+    if (gpsLastByte == 0 || millis() - gpsLastByte > 3000) { *col = TFT_RED; return T("Nessun dato dal GPS (pin/baud?)", "No data from GPS (pin/baud?)"); }
+    if (gpsHadFix) { *col = TFT_GREEN; return T("Fix OK: ora e locatore da GPS", "Fix OK: time and locator from GPS"); }
+    *col = TFT_YELLOW; return T("Dati ricevuti, attendo il fix...", "Data received, waiting for fix...");
 }
 
 // =====================================================================
@@ -2060,6 +2070,7 @@ static void buildMenus() {
     appList[totalApps++] = 10;    // INFO
 
     int n = 0;
+    setMap[n++] = 24;                                 // v2.9: lingua / language
     setMap[n++] = 0;                                  // standby
     setMap[n++] = 1;                                  // luminosita'
 #if FEAT_CW
@@ -2556,6 +2567,29 @@ static int stepPin(int cur, int d, int other) {
 //  Ogni firmware aggiorna solo le chiavi che conosce e lascia intatte tutte le altre.
 //  (Le impostazioni del vecchio 705-Sat in /705SAT/config.txt vengono importate una volta.)
 // =====================================================================
+// v2.9: scelta della lingua alla prima installazione (nessun file di configurazione sulla SD).
+static void askLanguageFirstBoot() {
+    SCR.fillScreen(TFT_BLACK);
+    SCR.setTextSize(2);
+    SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
+    SCR.drawCentreString("Lingua / Language", 120, 18, 1);
+    SCR.setTextColor(TFT_WHITE, TFT_BLACK);
+    SCR.drawCentreString("1 = Italiano", 120, 58, 1);
+    SCR.drawCentreString("2 = English", 120, 86, 1);
+    auto& kb = M5Cardputer.Keyboard;
+    for (;;) {
+        M5Cardputer.update();
+        if (kb.isChange() && kb.isPressed()) {
+            if (kb.isKeyPressed('1')) { langCfg = 0; break; }
+            if (kb.isKeyPressed('2')) { langCfg = 1; break; }
+        }
+        delay(10);
+    }
+    I18n::en() = (langCfg == 1);
+    SCR.setTextSize(1);
+    SCR.fillScreen(TFT_BLACK);
+}
+
 static void parseConfigLine(const String& k, const String& v) {
     if (k == "CALL") { if (v.length() > 0) copyStr(opCallsign, sizeof(opCallsign), v); }
     else if (k == "POTA") copyStr(potaRef, sizeof(potaRef), v);
@@ -2563,6 +2597,7 @@ static void parseConfigLine(const String& k, const String& v) {
     else if (k == "CTYPE") logExchType = constrain((int)v.toInt(), 0, 3);
     else if (k == "CONTESTSER") contestSerial = constrain((int)v.toInt(), 1, 999);
     else if (k == "MIN") minLimit = v.toInt();
+    else if (k == "LANG") { langCfg = (v == "EN") ? 1 : 0; I18n::en() = (langCfg == 1); }   // v2.9
 #if FEAT_LOOP
     else if (k == "LOOPMAC") { uint8_t m[6]; if (strToMac(v.c_str(), m)) { memcpy(loopMac, m, 6); loopPaired = true; } }
 #endif
@@ -2647,7 +2682,7 @@ static void parseConfigLine(const String& k, const String& v) {
 
 // chiavi che questo firmware scrive (le altre righe del file si conservano cosi' come sono)
 static bool isOwnedKey(const String& k) {
-    static const char* const keys[] = {"CALL", "POTA", "CONTEST", "CTYPE", "CONTESTSER", "MIN", "MAX", "CWPM", "EWPM", "TONE", "VOL", "DELAY", "DUR", "AUTO",
+    static const char* const keys[] = {"LANG", "CALL", "POTA", "CONTEST", "CTYPE", "CONTESTSER", "MIN", "MAX", "CWPM", "EWPM", "TONE", "VOL", "DELAY", "DUR", "AUTO",
         "AUTOENTER", "VVV", "KMODE", "KOCH", "SPOTAUTO", "KSWAP", "KDIT", "KDAH", "SLEEP", "BRIGHT", "UTCOFF", "CLHOST",
         "CLPORT", "CLSIZE", "AUTOSYNC", "CUSTOMON", "CUSTOM", "TXWPM", "LOOPMAC", "TXTONE", "TXVOL", "TXDUR", "TXAUTO", "EXTDISP", "EXTMODEL",
         "ROTORMAC", "ROTORTRIM", "ROTORELTRIM", "ROTORAZREV",
@@ -2698,7 +2733,7 @@ void loadConfigFromSD() {
 #if FEAT_CWA
     if (have && cwa::importLegacy()) saveConfigToSD();   // impostazioni del CW Assist separato: riprese una volta
 #endif
-    if (!have) { saveConfigToSD(); }
+    if (!have) { askLanguageFirstBoot(); saveConfigToSD(); }   // v2.9: prima installazione -> prima la lingua
 #if FEAT_SAT
     else if (migrated) saveConfigToSD();
     if (migrated && SD.exists("/suite_config.txt")) {
@@ -2755,6 +2790,7 @@ void saveConfigToSD() {
     SD.remove(tmp);
     File f = SD.open(tmp, FILE_WRITE);
     if (!f) return;
+    f.printf("LANG=%s\n", langCfg == 1 ? "EN" : "IT");   // v2.9
     f.printf("CALL=%s\n", opCallsign);
     f.printf("POTA=%s\n", potaRef);
     f.printf("CONTEST=%d\n", logContest ? 1 : 0);
@@ -2964,7 +3000,9 @@ static void cwToneStop(uint32_t freq) {
 //  LAUNCHER
 // =====================================================================
 // Etichette sotto le icone: qui si potranno tradurre in futuro (impostazione lingua)
-static const char* const appLabels[14] = {"LOG QSO", "CW TRAINER", "REMOTE LOOP", "DX CLUSTER", "POTA / SOTA", "SETTAGGI", "PASSAGGI", "SAT", "RADIO 705", "", "INFO", "CLUSTER", "CONTEST", "CW ASSIST"};
+static const char* const appLabelsIt[14] = {"LOG QSO", "CW TRAINER", "REMOTE LOOP", "DX CLUSTER", "POTA / SOTA", "SETTAGGI", "PASSAGGI", "SAT", "RADIO 705", "", "INFO", "CLUSTER", "CONTEST", "CW ASSIST"};
+static const char* const appLabelsEn[14] = {"LOG QSO", "CW TRAINER", "REMOTE LOOP", "DX CLUSTER", "POTA / SOTA", "SETTINGS", "PASSES", "SAT", "RADIO 705", "", "INFO", "CLUSTER", "CONTEST", "CW ASSIST"};
+#define appLabels I18N_ARR(appLabels)   // v2.9
 
 
 // =====================================================================
@@ -2988,15 +3026,15 @@ static uint16_t colorForAppSuite(int appId) {
 static const char* taglineForAppSuite(int appId) {
     switch (appId) {
         case 0:  return "Light QRP Log ADIF";
-        case 1:  return "Allenamento Morse";
-        case 2:  return "Controllo remoto antenna loop";
-        case 5:  return "Impostazioni";
-        case 7:  return "Passaggi e tracking";
-        case 8:  return "Controllo remoto IC-705";
-        case 10: return "Guida e versione";
-        case 11: return "DX, POTA/SOTA, propagazione";
-        case 12: return "Lista contest HF/VHF";
-        case 13: return "Decoder CW e QSO con la 705";
+        case 1:  return T("Allenamento Morse", "Morse training");
+        case 2:  return T("Controllo remoto antenna loop", "Remote loop antenna control");
+        case 5:  return T("Impostazioni", "Settings");
+        case 7:  return T("Passaggi e tracking", "Passes and tracking");
+        case 8:  return T("Controllo remoto IC-705", "IC-705 remote control");
+        case 10: return T("Guida e versione", "Help and version");
+        case 11: return T("DX, POTA/SOTA, propagazione", "DX, POTA/SOTA, propagation");
+        case 12: return T("Lista contest HF/VHF", "HF/VHF contest list");
+        case 13: return T("Decoder CW e QSO con la 705", "CW decoder and QSO with the 705");
         default: return "";
     }
 }
@@ -3027,7 +3065,7 @@ static void drawLauncherTypoInt() {
     if (!sdOk) {
         SCR.setTextColor(TFT_RED, TFT_BLACK);
         SCR.setCursor(3, 125);
-        SCR.print("SD ASSENTE! R=riprova");
+        SCR.print(T("SD ASSENTE! R=riprova", "NO SD CARD! R=retry"));
     }
 }
 // Riduce la dimensione del testo finche' non entra in maxW (evita i tagli ai lati sul display esterno)
@@ -3069,7 +3107,7 @@ static void drawLauncherTypoExt() {
     extLcd.fillRect(0, 160, 320, 80, TFT_BLACK);
     extLcd.setTextSize(2);
     extLcd.setTextColor(sdOk ? TFT_GREEN : TFT_RED, TFT_BLACK);
-    extLcd.setCursor(8, 165); extLcd.print(sdOk ? "SD ok" : "SD assente");
+    extLcd.setCursor(8, 165); extLcd.print(sdOk ? "SD ok" : T("SD assente", "No SD card"));
 #if FEAT_NET
     {
         char wb[16]; snprintf(wb, sizeof(wb), "WiFi: %d", wifiSavedCount());
@@ -3106,15 +3144,15 @@ static void drawLauncherTypoExt() {
             const Pass& p = passes[best];
             char d[12]; fmtDur((long)(p.aos > now ? p.aos - now : p.los - now), d, sizeof(d));
             char pb[64];
-            snprintf(pb, sizeof(pb), "Prossimo: %s %s %s  max %d", sats[p.sat].name,
-                     p.aos > now ? "AOS tra" : "LOS tra", d, (int)(p.maxEl + 0.5f));
+            snprintf(pb, sizeof(pb), T("Prossimo: %s %s %s  max %d", "Next: %s %s %s  max %d"), sats[p.sat].name,
+                     p.aos > now ? T("AOS tra", "AOS in") : T("LOS tra", "LOS in"), d, (int)(p.maxEl + 0.5f));
             extFitSize(2, pb, 304);
             extLcd.setTextColor(p.aos <= now ? TFT_GREEN : TFT_CYAN, TFT_BLACK);
             extLcd.setCursor(8, 212); extLcd.print(pb);
         } else if (predValid) {
             extLcd.setTextSize(2);
             extLcd.setTextColor(TFT_DARKGREY, TFT_BLACK);
-            extLcd.setCursor(8, 212); extLcd.print("Nessun passaggio nelle 24 h");
+            extLcd.setCursor(8, 212); extLcd.print(T("Nessun passaggio nelle 24 h", "No passes in the next 24 h"));
         }
     }
 #endif
@@ -3210,10 +3248,10 @@ static void drawGlobalClockLine() {
         int Y, M, D, h, mi, s;
         clockNow(Y, M, D, h, mi, s);
         SCR.setTextColor(clockSynced ? TFT_GREEN : TFT_YELLOW, TFT_BLACK);
-        SCR.printf("UTC %02d/%02d/%04d %02d:%02d %s", D, M, Y, h, mi, clockSynced ? "(sync)" : "(manuale)");
+        SCR.printf("UTC %02d/%02d/%04d %02d:%02d %s", D, M, Y, h, mi, clockSynced ? "(sync)" : T("(manuale)", "(manual)"));
     } else {
         SCR.setTextColor(TFT_RED, TFT_BLACK);
-        SCR.print("UTC non impostato");
+        SCR.print(T("UTC non impostato", "UTC not set"));
     }
 }
 
@@ -3231,22 +3269,23 @@ void drawGlobalSettings() {
         const int id = setMap[i];
         name[0] = 0; val[0] = 0;
         switch (id) {
+        case 24: strcpy(name, "Lingua / Language"); strcpy(val, langCfg == 1 ? "EN" : "IT"); break;   // v2.9
         case 0:
-            strcpy(name, "Standby schermo");
+            strcpy(name, T("Standby schermo", "Screen standby"));
             if (sleepSecs > 0) snprintf(val, sizeof(val), "%ds", sleepSecs);
-            else strcpy(val, "mai");
+            else strcpy(val, T("mai", "never"));
             break;
-        case 1: strcpy(name, "Luminosita'"); snprintf(val, sizeof(val), "%d%%", displayBrightness * 100 / 255); break;
+        case 1: strcpy(name, T("Luminosita'", "Brightness")); snprintf(val, sizeof(val), "%d%%", displayBrightness * 100 / 255); break;
         case 2: strcpy(name, "Volume CW"); snprintf(val, sizeof(val), "%d%%", volumeLevel * 100 / 255); break;
-        case 3: offsetStr(ob, sizeof(ob)); strcpy(name, "Fuso locale"); snprintf(val, sizeof(val), "%s", ob); break;
-        case 4: strcpy(name, "Reti WiFi salvate"); snprintf(val, sizeof(val), "%d", wifiSavedCount()); break;
-        case 5: strcpy(name, "Sincronizza ora"); strcpy(val, "INVIO"); break;
-        case 6: strcpy(name, "Sync ora auto"); strcpy(val, autoSyncTime ? "SI" : "NO"); break;
+        case 3: offsetStr(ob, sizeof(ob)); strcpy(name, T("Fuso locale", "Local time zone")); snprintf(val, sizeof(val), "%s", ob); break;
+        case 4: strcpy(name, T("Reti WiFi salvate", "Saved WiFi networks")); snprintf(val, sizeof(val), "%d", wifiSavedCount()); break;
+        case 5: strcpy(name, T("Sincronizza ora", "Sync time now")); strcpy(val, T("INVIO", "ENTER")); break;
+        case 6: strcpy(name, T("Sync ora auto", "Auto time sync")); strcpy(val, autoSyncTime ? T("SI", "YES") : "NO"); break;
 #if FEAT_LOG
         case 7: strcpy(name, "Cluster"); snprintf(val, sizeof(val), "%.10s", clHost); break;
         case 8: {
-            static const char* const sz[3] = {"grande", "medio", "normale"};
-            strcpy(name, "Testo cluster");
+            static const char* const sz[3] = {T("grande", "large"), T("medio", "medium"), T("normale", "normal")};
+            strcpy(name, T("Testo cluster", "Cluster text"));
             snprintf(val, sizeof(val), "%s", sz[clSize]);
             break;
         }
@@ -3257,23 +3296,23 @@ void drawGlobalSettings() {
             break;
 #endif
 #if FEAT_SAT
-        case 11: strcpy(name, "Data/ora a mano"); strcpy(val, "INVIO"); break;
-        case 12: strcpy(name, "Locatore"); snprintf(val, sizeof(val), "%s", qthLoc[0] ? qthLoc : "---"); break;
-        case 13: strcpy(name, "Altitudine"); snprintf(val, sizeof(val), "%d m", qthAltM); break;
-        case 14: strcpy(name, "Elev. minima"); snprintf(val, sizeof(val), "%d gradi", minElev); break;
-        case 15: strcpy(name, "Orari passaggi"); strcpy(val, timeLocal ? "locale" : "UTC"); break;
-        case 16: strcpy(name, "Aggiorna TLE"); strcpy(val, "INVIO"); break;
-        case 17: strcpy(name, "TLE all'avvio"); strcpy(val, bootUpdate ? "SI" : "NO"); break;
+        case 11: strcpy(name, T("Data/ora a mano", "Manual date/time")); strcpy(val, T("INVIO", "ENTER")); break;
+        case 12: strcpy(name, T("Locatore", "Locator")); snprintf(val, sizeof(val), "%s", qthLoc[0] ? qthLoc : "---"); break;
+        case 13: strcpy(name, T("Altitudine", "Altitude")); snprintf(val, sizeof(val), "%d m", qthAltM); break;
+        case 14: strcpy(name, T("Elev. minima", "Min. elevation")); snprintf(val, sizeof(val), T("%d gradi", "%d deg"), minElev); break;
+        case 15: strcpy(name, T("Orari passaggi", "Pass times")); strcpy(val, timeLocal ? T("locale", "local") : "UTC"); break;
+        case 16: strcpy(name, T("Aggiorna TLE", "Update TLE")); strcpy(val, T("INVIO", "ENTER")); break;
+        case 17: strcpy(name, T("TLE all'avvio", "TLE at startup")); strcpy(val, bootUpdate ? T("SI", "YES") : "NO"); break;
 #endif
-        case 18: strcpy(name, "Display esterno"); strcpy(val, extEnabled ? "SI" : "NO"); break;
-        case 23: strcpy(name, "Modello display est."); strcpy(val, extModel == 0 ? "Standard" : "Area512"); break;
+        case 18: strcpy(name, T("Display esterno", "External display")); strcpy(val, extEnabled ? T("SI", "YES") : "NO"); break;
+        case 23: strcpy(name, T("Modello display est.", "Ext. display model")); strcpy(val, extModel == 0 ? "Standard" : "Area512"); break;
 #if FEAT_SAT
-        case 19: strcpy(name, "Allarme AOS"); strcpy(val, aosAlarmOn ? "SI" : "NO"); break;
+        case 19: strcpy(name, T("Allarme AOS", "AOS alarm")); strcpy(val, aosAlarmOn ? T("SI", "YES") : "NO"); break;
 #endif
-        case 20: strcpy(name, "GPS (ora e locatore)"); strcpy(val, gpsOn ? "SI" : "NO"); break;
+        case 20: strcpy(name, T("GPS (ora e locatore)", "GPS (time and locator)")); strcpy(val, gpsOn ? T("SI", "YES") : "NO"); break;
         case 21: strcpy(name, "GPS pin RX"); snprintf(val, sizeof(val), "G%d", gpsRxPin); break;
         case 22: strcpy(name, "GPS baud"); snprintf(val, sizeof(val), "%d", gpsBaud); break;
-        default: strcpy(name, "Informazioni / guida"); strcpy(val, ""); break;
+        default: strcpy(name, T("Informazioni / guida", "Information / help")); strcpy(val, ""); break;
         }
         int y = 16 + k * ROWH;
         bool sel = (settingsPos == i);
@@ -3307,31 +3346,32 @@ void drawGlobalSettings() {
         fromEpoch(tleDownloaded, Y, M, D, h, mi, s);
         SCR.setCursor(10, 104);
         SCR.setTextColor(TFT_DARKGREY, TFT_BLACK);
-        SCR.printf("Ultimo aggiornamento %02d/%02d %02d:%02d UTC", D, M, h, mi);
+        SCR.printf(T("Ultimo aggiornamento %02d/%02d %02d:%02d UTC", "Last update %02d/%02d %02d:%02d UTC"), D, M, h, mi);
     }
 #endif
     if (sid >= 20 && sid <= 22) {
         uint16_t gc; const char* gs = gpsStatus(&gc);
         SCR.setCursor(10, 104); SCR.setTextColor(gc, TFT_BLACK); SCR.print(gs);
-        if (gpsOn && gpsP.fix.sats > 0) { SCR.setCursor(10, 114); SCR.setTextColor(TFT_DARKGREY, TFT_BLACK); SCR.printf("satelliti %d  frasi %lu", gpsP.fix.sats, (unsigned long)gpsP.fix.sentences); }
+        if (gpsOn && gpsP.fix.sats > 0) { SCR.setCursor(10, 114); SCR.setTextColor(TFT_DARKGREY, TFT_BLACK); SCR.printf(T("satelliti %d  frasi %lu", "satellites %d  sentences %lu"), gpsP.fix.sats, (unsigned long)gpsP.fix.sentences); }
     }
     if (!sdOk) {
         SCR.setCursor(10, 114);
         SCR.setTextColor(TFT_RED, TFT_BLACK);
-        SCR.print("SD assente: nulla verra' salvato");
+        SCR.print(T("SD assente: nulla verra' salvato", "No SD card: nothing will be saved"));
     }
-    if (sid == 4) drawHint("INVIO = gestisci le reti WiFi");
-    else if (sid == 5) drawHint("INVIO = sincronizza ora (WiFi)");
-    else if (sid == 6) drawHint(K_UP K_DN " voce  " K_LF K_RT " SI/NO  ESC");
-    else if (sid == 20) drawHint(K_LF K_RT " SI/NO | Unit GPS: RX G1 115200");
-    else if (sid == 21) drawHint(K_LF K_RT " pin del TX del modulo GPS");
-    else if (sid == 7) drawHint("INVIO = modifica server e porta");
-    else if (sid == 9) drawHint(K_UP K_DN " voce  " K_LF K_RT " intervallo  ESC");
-    else if (sid == 10) drawHint("INVIO = informazioni e guida tasti");
-    else if (sid == 11 || sid == 12) drawHint("INVIO = modifica");
-    else if (sid == 16) drawHint("INVIO = scarica i TLE (WiFi)");
-    else if (sid == 23) drawHint(K_LF K_RT " Standard/Area512  INVIO = test live  ESC");
-    else drawHint(K_UP K_DN " voce  " K_LF K_RT " valore  ESC");
+    if (sid == 24) drawHint(T(K_LF K_RT " IT/EN   INVIO = riavvia ora", K_LF K_RT " IT/EN   ENTER = restart now"));   // v2.9: la lingua cambia al riavvio
+    else if (sid == 4) drawHint(T("INVIO = gestisci le reti WiFi", "ENTER = manage WiFi networks"));
+    else if (sid == 5) drawHint(T("INVIO = sincronizza ora (WiFi)", "ENTER = sync time (WiFi)"));
+    else if (sid == 6) drawHint(T(K_UP K_DN " voce  " K_LF K_RT " SI/NO  ESC", K_UP K_DN " item  " K_LF K_RT " YES/NO  ESC"));
+    else if (sid == 20) drawHint(T(K_LF K_RT " SI/NO | Unit GPS: RX G1 115200", K_LF K_RT " YES/NO | Unit GPS: RX G1 115200"));
+    else if (sid == 21) drawHint(T(K_LF K_RT " pin del TX del modulo GPS", K_LF K_RT " GPS module TX pin"));
+    else if (sid == 7) drawHint(T("INVIO = modifica server e porta", "ENTER = edit server and port"));
+    else if (sid == 9) drawHint(T(K_UP K_DN " voce  " K_LF K_RT " intervallo  ESC", K_UP K_DN " item  " K_LF K_RT " interval  ESC"));
+    else if (sid == 10) drawHint(T("INVIO = informazioni e guida tasti", "ENTER = information and key help"));
+    else if (sid == 11 || sid == 12) drawHint(T("INVIO = modifica", "ENTER = edit"));
+    else if (sid == 16) drawHint(T("INVIO = scarica i TLE (WiFi)", "ENTER = download TLE (WiFi)"));
+    else if (sid == 23) drawHint(T(K_LF K_RT " Standard/Area512  INVIO = test live  ESC", K_LF K_RT " Standard/Area512  ENTER = live test  ESC"));
+    else drawHint(T(K_UP K_DN " voce  " K_LF K_RT " valore  ESC", K_UP K_DN " item  " K_LF K_RT " value  ESC"));
 }
 
 void handleGlobalSettingsInput() {
@@ -3341,6 +3381,15 @@ void handleGlobalSettingsInput() {
     if (d != 0) {
         const bool first = lastRepeatWasFirst;
         switch (setMap[settingsPos]) {
+        case 24:   // v2.9: lingua - vale dal prossimo avvio (le scritte gia' a schermo non cambiano a meta')
+            if (first) {
+                langCfg = langCfg ? 0 : 1;
+                saveConfigToSD();
+                syncStatus = (langCfg == 1) ? "Restart to apply (ENTER)" : "Riavvia per applicare (INVIO)";
+                syncStatusColor = TFT_YELLOW;
+                needsRedraw = true;
+            }
+            break;
         case 0: cycleSleep(d); needsRedraw = true; break;
         case 1:
             displayBrightness = constrain(displayBrightness + d * 15, 20, 255);
@@ -3423,6 +3472,7 @@ void handleGlobalSettingsInput() {
     } else if (kb.isKeyPressed(KEY_ENTER)) {
         syncStatus = "";
         switch (setMap[settingsPos]) {
+        case 24: saveConfigToSD(); delay(100); ESP.restart(); break;   // v2.9: riavvio per cambiare lingua
 #if FEAT_NET
         case 4: wifiListSel = 0; currentAppState = APP_WIFI_LIST; break;
         case 5:
@@ -3479,16 +3529,16 @@ void drawWifiList() {
     SCR.setTextSize(1);
     SCR.setCursor(5, 3);
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-    SCR.printf("Reti WiFi (max %d)", MAX_WIFI);
+    SCR.printf(T("Reti WiFi (max %d)", "WiFi networks (max %d)"), MAX_WIFI);
     SCR.setTextSize(1.5f);
     for (int i = 0; i < MAX_WIFI; i++) {
         SCR.setCursor(8, 20 + i * 17);
         SCR.setTextColor(i == wifiListSel ? TFT_BLACK : TFT_WHITE, i == wifiListSel ? TFT_GREEN : TFT_BLACK);
         const char* ss = wifiSsid[i];
-        SCR.printf("%d: %.18s ", i + 1, strlen(ss) ? ss : "(vuota)");
+        SCR.printf("%d: %.18s ", i + 1, strlen(ss) ? ss : T("(vuota)", "(empty)"));
     }
     SCR.setTextSize(1);
-    drawHint(K_UP K_DN " | INVIO modifica | DEL cancella | ESC");
+    drawHint(T(K_UP K_DN " | INVIO modifica | DEL cancella | ESC", K_UP K_DN " | ENTER edit | DEL delete | ESC"));
 }
 
 void handleWifiListInput() {
@@ -3521,11 +3571,11 @@ void drawWifiEdit() {
     SCR.setTextSize(1);
     SCR.setCursor(5, 3);
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-    SCR.printf("Rete WiFi %d di %d", wifiEditSlot + 1, MAX_WIFI);
+    SCR.printf(T("Rete WiFi %d di %d", "WiFi network %d of %d"), wifiEditSlot + 1, MAX_WIFI);
 
     SCR.setCursor(10, 28);
     SCR.setTextColor(wifiEditField == 0 ? TFT_GREEN : TFT_WHITE, TFT_BLACK);
-    SCR.print("Nome rete (SSID):");
+    SCR.print(T("Nome rete (SSID):", "Network name (SSID):"));
     SCR.setCursor(10, 40);
     SCR.printf("%s%s ", wifiSsid[wifiEditSlot], wifiEditField == 0 ? "_" : "");
 
@@ -3536,10 +3586,10 @@ void drawWifiEdit() {
     SCR.printf("%s%s ", wifiPass[wifiEditSlot], wifiEditField == 1 ? "_" : "");
 
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-    printFit(10, 92, 1.25f, 226, "TAB = cerca le reti WiFi");
+    printFit(10, 92, 1.25f, 226, T("TAB = cerca le reti WiFi", "TAB = scan WiFi networks"));
     SCR.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
-    printFit(10, 106, 1.0f, 226, "oppure scrivi il nome a mano");
-    drawHint("TAB cerca | INVIO avanti | ESC");
+    printFit(10, 106, 1.0f, 226, T("oppure scrivi il nome a mano", "or type the name by hand"));
+    drawHint(T("TAB cerca | INVIO avanti | ESC", "TAB scan | ENTER next | ESC"));
 }
 
 void handleWifiEditInput() {
@@ -3577,7 +3627,7 @@ void wifiScanRun() {
     SCR.setTextSize(1);
     SCR.setCursor(10, 100);
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-    SCR.print("Ricerca reti in corso...");
+    SCR.print(T("Ricerca reti in corso...", "Scanning networks..."));
 
     WiFi.disconnect(true);
     WiFi.mode(WIFI_STA);
@@ -3617,14 +3667,14 @@ void drawWifiScan() {
     SCR.setTextSize(1);
     SCR.setCursor(5, 3);
     SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-    SCR.printf("Reti trovate: %d  (solo 2,4 GHz)", scanCount);
+    SCR.printf(T("Reti trovate: %d  (solo 2,4 GHz)", "Networks found: %d  (2.4 GHz only)"), scanCount);
 
     if (scanCount == 0) {
         SCR.setCursor(10, 40);
         SCR.setTextColor(TFT_WHITE, TFT_BLACK);
-        SCR.print("Nessuna rete trovata.");
+        SCR.print(T("Nessuna rete trovata.", "No networks found."));
         SCR.setCursor(10, 54);
-        SCR.print("R = riprova, ESC = scrivi a mano");
+        SCR.print(T("R = riprova, ESC = scrivi a mano", "R = retry, ESC = type by hand"));
     }
     for (int r = 0; r < 8; r++) {
         int k = scanTop + r;
@@ -3640,9 +3690,9 @@ void drawWifiScan() {
         nm[m] = '\0';
         SCR.setCursor(3, 16 + r * 12);
         SCR.setTextColor(sel ? TFT_BLACK : TFT_WHITE, sel ? TFT_GREEN : TFT_BLACK);
-        SCR.printf("%-20s %-6s %4d ", nm, scanList[k].open ? "aperta" : "pass.", scanList[k].rssi);
+        SCR.printf("%-20s %-6s %4d ", nm, scanList[k].open ? T("aperta", "open") : "pass.", scanList[k].rssi);
     }
-    drawHint(K_UP K_DN " INVIO scegli  R rifai  ESC");
+    drawHint(T(K_UP K_DN " INVIO scegli  R rifai  ESC", K_UP K_DN " ENTER choose  R rescan  ESC"));
 }
 
 void handleWifiScanInput() {
@@ -3666,7 +3716,7 @@ void handleWifiScanInput() {
         SCR.fillRect(0, 112, 240, 12, TFT_BLACK);
         SCR.setCursor(3, 114);
         SCR.setTextColor(TFT_YELLOW, TFT_BLACK);
-        SCR.print("Ricerca...");
+        SCR.print(T("Ricerca...", "Scanning..."));
         wifiScanRun();
     } else if (kb.isKeyPressed(KEY_ENTER)) {
         if (scanCount == 0) return;
@@ -3740,7 +3790,7 @@ static int wifiBuildCandidates(int n, int* cand, int* rs) {
 static int wifiConnectBest(void (*show)(const String&, uint16_t)) {
     syncCancelled = false;
     if (wifiSavedCount() == 0) return -1;
-    show("Ricerca reti...", TFT_YELLOW);
+    show(T("Ricerca reti...", "Scanning networks..."), TFT_YELLOW);
     WiFi.disconnect(true);
     delay(100);
     WiFi.mode(WIFI_STA);
@@ -3937,18 +3987,18 @@ void bgSyncStep() {
 const char* splashStatus(uint16_t* col, bool* busy) {
     *busy = (bgState != BG_IDLE) || pBgFetch;
     switch (bgState) {
-        case BG_SCAN:  *col = TFT_CYAN; return "Cerco la rete WiFi...";
-        case BG_CONN:  *col = TFT_CYAN; return "Connessione WiFi...";
-        case BG_NTP:   *col = TFT_CYAN; return "Sincronizzo data e ora...";
-        case BG_FETCH: *col = TFT_CYAN; return "Scarico gli spot...";
+        case BG_SCAN:  *col = TFT_CYAN; return T("Cerco la rete WiFi...", "Looking for WiFi...");
+        case BG_CONN:  *col = TFT_CYAN; return T("Connessione WiFi...", "Connecting WiFi...");
+        case BG_NTP:   *col = TFT_CYAN; return T("Sincronizzo data e ora...", "Syncing date and time...");
+        case BG_FETCH: *col = TFT_CYAN; return T("Scarico gli spot...", "Downloading spots...");
         default: break;
     }
-    if (!sdOk) { *col = TFT_RED; return "SD non trovata (FAT32) - R: riprova"; }
-    if (clockSynced) { *col = TFT_GREEN; return "Ora UTC sincronizzata"; }
-    if (wifiSavedCount() == 0) { *col = TFT_LIGHTGREY; return "Nessuna rete WiFi salvata"; }
-    if (bgTried && autoSyncTime) { *col = TFT_ORANGE; return "Sincronizzazione non riuscita"; }
+    if (!sdOk) { *col = TFT_RED; return T("SD non trovata (FAT32) - R: riprova", "SD not found (FAT32) - R: retry"); }
+    if (clockSynced) { *col = TFT_GREEN; return T("Ora UTC sincronizzata", "UTC time synced"); }
+    if (wifiSavedCount() == 0) { *col = TFT_LIGHTGREY; return T("Nessuna rete WiFi salvata", "No saved WiFi network"); }
+    if (bgTried && autoSyncTime) { *col = TFT_ORANGE; return T("Sincronizzazione non riuscita", "Time sync failed"); }
     *col = TFT_LIGHTGREY;
-    return "Pronto";
+    return T("Pronto", "Ready");
 }
 
 // due piccole frecce (una va, una viene) vicino alla batteria quando il WiFi sta scaricando
@@ -3977,14 +4027,14 @@ void syncClockViaWifi() {
     int r = wifiConnectBest(syncShow);
     if (r < 0) {
         WiFi.disconnect(true); WiFi.mode(WIFI_OFF);
-        if (r == -1) syncShow("Nessuna rete: aggiungi WiFi", TFT_RED);
-        else if (r == -2) syncShow("Annullato", TFT_ORANGE);
-        else if (r == -3) syncShow("Nessuna rete nota qui vicino", TFT_RED);
-        else syncShow("WiFi non connesso (password?)", TFT_RED);
+        if (r == -1) syncShow(T("Nessuna rete: aggiungi WiFi", "No network: add a WiFi"), TFT_RED);
+        else if (r == -2) syncShow(T("Annullato", "Cancelled"), TFT_ORANGE);
+        else if (r == -3) syncShow(T("Nessuna rete nota qui vicino", "No known network nearby"), TFT_RED);
+        else syncShow(T("WiFi non connesso (password?)", "WiFi not connected (password?)"), TFT_RED);
         return;
     }
 
-    syncShow("Richiesta ora (NTP)...", TFT_YELLOW);
+    syncShow(T("Richiesta ora (NTP)...", "Requesting time (NTP)..."), TFT_YELLOW);
     configTime(0, 0, "pool.ntp.org", "time.google.com", "time.cloudflare.com");
     unsigned long t0 = millis();
     time_t now = 0;
@@ -3997,11 +4047,11 @@ void syncClockViaWifi() {
     WiFi.disconnect(true);
     WiFi.mode(WIFI_OFF);
 
-    if (syncCancelled) { syncShow("Annullato", TFT_ORANGE); return; }
-    if (now <= 1700000000L) { syncShow("Server NTP non raggiungibile", TFT_RED); return; }
+    if (syncCancelled) { syncShow(T("Annullato", "Cancelled"), TFT_ORANGE); return; }
+    if (now <= 1700000000L) { syncShow(T("Server NTP non raggiungibile", "NTP server unreachable"), TFT_RED); return; }
 
     ntpApply(now);
-    syncShow("Ora UTC sincronizzata!", TFT_GREEN);
+    syncShow(T("Ora UTC sincronizzata!", "UTC time synced!"), TFT_GREEN);
 }
 
 #if FEAT_LOG   // ---- da qui: DX Cluster e POTA/SOTA ----
@@ -10762,7 +10812,7 @@ void saveTxSessionToSD() {
     if (f) {
         if (isNew) f.print("Modo,WPM,EFF,Prop,Ok,Err,Ritmo%\n");
         int rh = (keyMode == 2 && txRhythmN > 0) ? (int)(100.0f - 100.0f * txRhythmSum / txRhythmN) : -1;
-        f.printf("%s,%d,%d,%d,%d,%d,%d\n", txModeShort[txMode], curChar(), curEff(), totalProposed, correctAnswers, wrongAnswers, rh);
+        f.printf("%s,%d,%d,%d,%d,%d,%d\n", txModeShortIt[txMode], curChar(), curEff(), totalProposed, correctAnswers, wrongAnswers, rh);
         f.close();
     }
 }
@@ -11936,7 +11986,7 @@ void drawGlobalSettingsExt() {
     extLcd.fillRect(0, 0, 320, 24, 0x0841);
     extLcd.setTextSize(2);
     extLcd.setTextColor(TFT_YELLOW, 0x0841);
-    extLcd.setCursor(4, 4); extLcd.print("IMPOSTAZIONI");
+    extLcd.setCursor(4, 4); extLcd.print(T("IMPOSTAZIONI", "SETTINGS"));
 #if FEAT_NET
     if (clockSet) {
         int Y, M, D, h, mi, s2; clockNow(Y, M, D, h, mi, s2);
@@ -11963,36 +12013,37 @@ void drawGlobalSettingsExt() {
         if (sel) extLcd.fillRect(0, y - 2, 320, ROWH, TFT_GREEN);
         name[0] = val[0] = 0;
         switch (id) {
-        case 0: strcpy(name, "Standby schermo"); if (sleepSecs > 0) snprintf(val, sizeof(val), "%ds", sleepSecs); else strcpy(val, "mai"); break;
-        case 1: strcpy(name, "Luminosita'"); snprintf(val, sizeof(val), "%d%%", displayBrightness * 100 / 255); break;
+        case 24: strcpy(name, "Lingua / Language"); strcpy(val, langCfg == 1 ? "EN" : "IT"); break;   // v2.9
+        case 0: strcpy(name, T("Standby schermo", "Screen standby")); if (sleepSecs > 0) snprintf(val, sizeof(val), "%ds", sleepSecs); else strcpy(val, T("mai", "never")); break;
+        case 1: strcpy(name, T("Luminosita'", "Brightness")); snprintf(val, sizeof(val), "%d%%", displayBrightness * 100 / 255); break;
         case 2: strcpy(name, "Volume CW"); snprintf(val, sizeof(val), "%d%%", volumeLevel * 100 / 255); break;
-        case 3: offsetStr(ob, sizeof(ob)); strcpy(name, "Fuso locale"); snprintf(val, sizeof(val), "%s", ob); break;
-        case 4: strcpy(name, "Reti WiFi salvate"); snprintf(val, sizeof(val), "%d", wifiSavedCount()); break;
-        case 5: strcpy(name, "Sincronizza ora"); strcpy(val, "INVIO"); break;
-        case 6: strcpy(name, "Sync ora auto"); strcpy(val, autoSyncTime ? "SI" : "NO"); break;
+        case 3: offsetStr(ob, sizeof(ob)); strcpy(name, T("Fuso locale", "Local time zone")); snprintf(val, sizeof(val), "%s", ob); break;
+        case 4: strcpy(name, T("Reti WiFi salvate", "Saved WiFi networks")); snprintf(val, sizeof(val), "%d", wifiSavedCount()); break;
+        case 5: strcpy(name, T("Sincronizza ora", "Sync time now")); strcpy(val, T("INVIO", "ENTER")); break;
+        case 6: strcpy(name, T("Sync ora auto", "Auto time sync")); strcpy(val, autoSyncTime ? T("SI", "YES") : "NO"); break;
 #if FEAT_LOG
         case 7: strcpy(name, "Cluster"); snprintf(val, sizeof(val), "%.10s", clHost); break;
-        case 8: { static const char* const sz[3] = {"grande","medio","normale"}; strcpy(name, "Testo cluster"); snprintf(val, sizeof(val), "%s", sz[clSize]); } break;
+        case 8: { static const char* const sz[3] = {T("grande", "large"),T("medio", "medium"),T("normale", "normal")}; strcpy(name, T("Testo cluster", "Cluster text")); snprintf(val, sizeof(val), "%s", sz[clSize]); } break;
         case 9: strcpy(name, "Spot auto"); if (autoSpotMin == 0) strcpy(val, "NO"); else snprintf(val, sizeof(val), "%d min", autoSpotMin); break;
 #endif
 #if FEAT_SAT
-        case 11: strcpy(name, "Data/ora a mano"); strcpy(val, "INVIO"); break;
-        case 12: strcpy(name, "Locatore"); snprintf(val, sizeof(val), "%s", qthLoc[0] ? qthLoc : "---"); break;
-        case 13: strcpy(name, "Altitudine"); snprintf(val, sizeof(val), "%d m", qthAltM); break;
-        case 14: strcpy(name, "Elev. minima"); snprintf(val, sizeof(val), "%d gradi", minElev); break;
-        case 15: strcpy(name, "Orari passaggi"); strcpy(val, timeLocal ? "locale" : "UTC"); break;
-        case 16: strcpy(name, "Aggiorna TLE"); strcpy(val, "INVIO"); break;
-        case 17: strcpy(name, "TLE all'avvio"); strcpy(val, bootUpdate ? "SI" : "NO"); break;
+        case 11: strcpy(name, T("Data/ora a mano", "Manual date/time")); strcpy(val, T("INVIO", "ENTER")); break;
+        case 12: strcpy(name, T("Locatore", "Locator")); snprintf(val, sizeof(val), "%s", qthLoc[0] ? qthLoc : "---"); break;
+        case 13: strcpy(name, T("Altitudine", "Altitude")); snprintf(val, sizeof(val), "%d m", qthAltM); break;
+        case 14: strcpy(name, T("Elev. minima", "Min. elevation")); snprintf(val, sizeof(val), T("%d gradi", "%d deg"), minElev); break;
+        case 15: strcpy(name, T("Orari passaggi", "Pass times")); strcpy(val, timeLocal ? T("locale", "local") : "UTC"); break;
+        case 16: strcpy(name, T("Aggiorna TLE", "Update TLE")); strcpy(val, T("INVIO", "ENTER")); break;
+        case 17: strcpy(name, T("TLE all'avvio", "TLE at startup")); strcpy(val, bootUpdate ? T("SI", "YES") : "NO"); break;
 #endif
-        case 18: strcpy(name, "Display esterno"); strcpy(val, extEnabled ? "SI" : "NO"); break;
-        case 23: strcpy(name, "Modello display est."); strcpy(val, extModel == 0 ? "Standard" : "Area512"); break;
+        case 18: strcpy(name, T("Display esterno", "External display")); strcpy(val, extEnabled ? T("SI", "YES") : "NO"); break;
+        case 23: strcpy(name, T("Modello display est.", "Ext. display model")); strcpy(val, extModel == 0 ? "Standard" : "Area512"); break;
 #if FEAT_SAT
-        case 19: strcpy(name, "Allarme AOS"); strcpy(val, aosAlarmOn ? "SI" : "NO"); break;
+        case 19: strcpy(name, T("Allarme AOS", "AOS alarm")); strcpy(val, aosAlarmOn ? T("SI", "YES") : "NO"); break;
 #endif
-        case 20: strcpy(name, "GPS (ora/locatore)"); strcpy(val, gpsOn ? "SI" : "NO"); break;
+        case 20: strcpy(name, T("GPS (ora/locatore)", "GPS (time/locator)")); strcpy(val, gpsOn ? T("SI", "YES") : "NO"); break;
         case 21: strcpy(name, "GPS pin RX"); snprintf(val, sizeof(val), "G%d", gpsRxPin); break;
         case 22: strcpy(name, "GPS baud"); snprintf(val, sizeof(val), "%d", gpsBaud); break;
-        default: strcpy(name, "Informazioni / guida"); break;
+        default: strcpy(name, T("Informazioni / guida", "Information / help")); break;
         }
         extLcd.setTextSize(2);
         extLcd.setTextColor(sel ? TFT_BLACK : TFT_WHITE, sel ? TFT_GREEN : TFT_BLACK);
