@@ -9,7 +9,7 @@ Autore: **IU1OLR** — canale YouTube: [youtube.com/@iu1olr](https://www.youtube
 >
 > **Since v2.9 the Suite is available in Italian and English.** On first start (no configuration file on the SD card) the very first screen asks for the language: `1 = Italiano`, `2 = English`. You can change it at any time in **Settings → Lingua / Language** (←/→ to choose, ENTER to restart in the new language).
 >
-> ⬇️ **Firmware pronto / Ready-to-flash firmware:** [`OLR_Suite/firmware_bin/`](OLR_Suite/firmware_bin/) — `OLR_Suite_v2.9.ino.bin` per/for M5Launcher, `OLR_Suite_v2.9.ino.merged.bin` per flash completo all'indirizzo / for full flash at `0x0`.
+> ⬇️ **Firmware pronto / Ready-to-flash firmware:** [`OLR_Suite/firmware_bin/`](OLR_Suite/firmware_bin/) — **`OLR_Suite_v2.9.bin`** immagine completa da flashare all'indirizzo / full image to flash at `0x0` (stesso contenuto di / same as `OLR_Suite_v2.9.ino.merged.bin`); `OLR_Suite_v2.9.ino.bin` per/for M5Launcher.
 
 ## English summary
 
